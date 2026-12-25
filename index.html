@@ -15,7 +15,6 @@ button{color:white;background:#122b43dd;border:1px solid #9dbbd088;border-radius
 <div id="overlay"><div><div style="letter-spacing:4px;color:#b9d8f0">СВОБОДНЫЙ ЗАСНЕЖЕННЫЙ ГОРОД</div><h1>WINTER DRIVE 3D</h1><p>СВОБОДНОЕ 3D-ВОЖДЕНИЕ НА ВАЗ-2107<br>← → ПОВОРОТ · ↑ ГАЗ · ↓ ТОРМОЗ<br><span style="font-size:10px;opacity:.7">Модель: Arkady Gribachev · CC BY 4.0</span></p><button id="start">ПОЕХАЛИ</button></div></div><div id="error"></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/0.128.0/three.min.js'"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/0.128.0/examples/js/loaders/GLTFLoader.js'"></script>
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'"></script>
 <script>
 (function(){
 const err=document.getElementById('error');
@@ -66,38 +65,27 @@ box(car,2.08,.12,.15,0,.52,-2.3,chrome);box(car,2.08,.12,.15,0,.52,2.25,chrome);
 for(const x of [-.84,.84]){box(car,.23,.3,.07,x,.9,2.23,mat(0xd51d2d));box(car,.12,.24,.1,x,.58,-2.3,black)}
 const wheels=[];for(const x of [-1,1])for(const z of [-1.4,1.4]){const wg=new THREE.Group();wg.position.set(x,.5,z);car.add(wg);const tire=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.26,24),rubber);tire.rotation.z=Math.PI/2;wg.add(tire);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.28,20),chrome);rim.rotation.z=Math.PI/2;wg.add(rim);wheels.push(wg)}
 car.position.set(0,0,28);
-// Загружаем Blender-модель из ZIP в репозитории; распаковка выполняется прямо в браузере.
-if(THREE.GLTFLoader && window.JSZip){
-  fetch('vaz2107_optimized_for_klumge.zip').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()})
-  .then(JSZip.loadAsync).then(async zip=>{
-    const gltfFile=zip.file('model/vaz2107.gltf');
-    if(!gltfFile)throw new Error('В архиве не найден model/vaz2107.gltf');
-    const doc=JSON.parse(await gltfFile.async('text'));
-    const urls=[];
-    async function blobUrl(path,mime){
-      const file=zip.file(path);if(!file)throw new Error('Нет файла модели: '+path);
-      const blob=await file.async('blob');const typed=new Blob([blob],{type:mime||blob.type||'application/octet-stream'});
-      const url=URL.createObjectURL(typed);urls.push(url);return url;
-    }
-    for(const b of (doc.buffers||[])) if(b.uri&&!/^data:|^blob:|^https?:/.test(b.uri)) b.uri=await blobUrl('model/'+b.uri,'application/octet-stream');
-    for(const im of (doc.images||[])) if(im.uri&&!/^data:|^blob:|^https?:/.test(im.uri)){
-      const path=im.uri.startsWith('model/')?im.uri:'model/'+im.uri;
-      const ext=path.split('.').pop().toLowerCase();const mime=ext==='png'?'image/png':ext==='jpg'||ext==='jpeg'?'image/jpeg':'application/octet-stream';
-      im.uri=await blobUrl(path,mime);
-    }
-    return new Promise((resolve,reject)=>new THREE.GLTFLoader().parse(JSON.stringify(doc),'',resolve,reject));
-  }).then(g=>{
-    const model=g.scene;let bounds=new THREE.Box3().setFromObject(model);const dims=bounds.getSize(new THREE.Vector3());
+// Загружаем распакованную Blender-модель напрямую: GLTFLoader сам найдёт scene.bin и текстуры.
+if(THREE.GLTFLoader){
+  new THREE.GLTFLoader().load('model/vaz2107.gltf',g=>{
+    const model=g.scene;
+    let bounds=new THREE.Box3().setFromObject(model);
+    const dims=bounds.getSize(new THREE.Vector3());
     if(dims.x>dims.z)model.rotation.y=Math.PI/2;
-    bounds.setFromObject(model);const size=bounds.getSize(new THREE.Vector3());
-    model.scale.setScalar(4.5/Math.max(size.x,size.z));bounds.setFromObject(model);
+    bounds.setFromObject(model);
+    const size=bounds.getSize(new THREE.Vector3());
+    model.scale.setScalar(4.5/Math.max(size.x,size.z));
+    bounds.setFromObject(model);
     const center=bounds.getCenter(new THREE.Vector3());
     model.position.set(-center.x*model.scale.x,-bounds.min.y*model.scale.y,-center.z*model.scale.z);
-    car.children.forEach(o=>o.visible=false);car.add(model);
+    car.children.forEach(o=>o.visible=false);
+    car.add(model);
     model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
     console.log('Загружена Blender-модель ВАЗ-2107');
-  }).catch(e=>console.warn('Не удалось загрузить ZIP-модель; используется резервная машина.',e));
-}else{console.warn('GLTFLoader или JSZip не загрузился; используется резервная машина.');}
+  },undefined,e=>console.error('Не удалось загрузить модель ВАЗ-2107:',e));
+}else{
+  console.error('GLTFLoader не загрузился; используется резервная машина.');
+}
 const snow=new THREE.Group();scene.add(snow);const flakes=[];for(let i=0;i<280;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.035,5,5),new THREE.MeshBasicMaterial({color:0xffffff}));f.position.set((Math.random()-.5)*50,Math.random()*18,-Math.random()*130);snow.add(f);flakes.push(f)}
 const keys={left:false,right:false,gas:false,brake:false};let speed=0,steer=0,started=false,mode=0;
 function reset(){speed=0;steer=0;car.position.set(0,0,28);car.rotation.y=0}
