@@ -84,7 +84,8 @@ if(THREE.GLTFLoader){
     const model=g.scene;
     let bounds=new THREE.Box3().setFromObject(model);
     const dims=bounds.getSize(new THREE.Vector3());
-    if(dims.x>dims.z)model.rotation.y=Math.PI/2;\n    // The imported asset faces opposite the driving direction; rotate it 180 degrees.\n    model.rotation.y+=Math.PI;
+    if(dims.x>dims.z)model.rotation.y=Math.PI/2;
+    // The imported asset faces opposite the driving direction; rotate it 180 degrees.\n    model.rotation.y+=Math.PI;
     bounds.setFromObject(model);
     const size=bounds.getSize(new THREE.Vector3());
     model.scale.setScalar(4.5/Math.max(size.x,size.z));
@@ -101,7 +102,10 @@ if(THREE.GLTFLoader){
 }
 const snow=new THREE.Group();scene.add(snow);const flakes=[];for(let i=0;i<280;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.035,5,5),new THREE.MeshBasicMaterial({color:0xffffff}));f.position.set((Math.random()-.5)*50,Math.random()*18,-Math.random()*130);snow.add(f);flakes.push(f)}
 const keys={left:false,right:false,gas:false,brake:false};let speed=0,steer=0,started=false,mode=0;
-function reset(){speed=0;steer=0;car.position.set(0,0,28);car.rotation.y=0}
+let vx=0,vz=0,yawRate=0,bodyRoll=0,bodyPitch=0;
+const collisionMeshes=[];
+scene.traverse(o=>{if(o.isMesh && o!==ground && o!==car && o.geometry && o.geometry.type==='BoxGeometry')collisionMeshes.push(o)});
+function reset(){speed=0;vx=0;vz=0;yawRate=0;steer=0;bodyRoll=0;bodyPitch=0;car.position.set(0,0,28);car.rotation.set(0,0,0)}
 function setKey(k,v){keys[k]=v}
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const on=e=>{if(e.cancelable)e.preventDefault();setKey(k,true)};const off=e=>{if(e&&e.cancelable)e.preventDefault();setKey(k,false)};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>b.addEventListener(ev,off));b.addEventListener('touchstart',on,{passive:false});['touchend','touchcancel'].forEach(ev=>b.addEventListener(ev,off,{passive:false}))});
 document.getElementById('start').addEventListener('click',()=>{started=true;document.getElementById('overlay').style.display='none'});
@@ -109,8 +113,50 @@ document.getElementById('camera').addEventListener('click',()=>mode=1-mode);docu
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=true;if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=true;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=true});
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=false;if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=false;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=false});
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(snowMat.userData.snowShader)snowMat.userData.snowShader.uniforms.uSnowTime.value+=dt;if(started){speed=THREE.MathUtils.clamp(speed+(keys.gas?23:keys.brake?-42:-7)*dt,0,190);const turn=(keys.left?-1:0)+(keys.right?1:0);steer=THREE.MathUtils.damp(steer,turn,5,dt);car.rotation.y-=steer*dt*(.45+speed*.006);car.translateZ(-speed*dt*.11);car.position.x=THREE.MathUtils.clamp(car.position.x,-185,185);car.position.z=THREE.MathUtils.clamp(car.position.z,-185,185);for(const w of wheels)w.rotation.x-=speed*dt*.03;for(const f of flakes){f.position.z+=speed*dt*.5+dt*5;f.position.y-=dt*1.5;if(f.position.z>8){f.position.z=-130;f.position.y=18}if(f.position.y<0)f.position.y=18}document.getElementById('speed').textContent=String(Math.round(speed)).padStart(3,'0')}
-if(mode===0){const target=car.localToWorld(new THREE.Vector3(0,17,14));camera.position.lerp(target,.09);camera.lookAt(car.position.x,0,car.position.z)}else{const eye=car.localToWorld(new THREE.Vector3(-.48,1.58,.05));const look=car.localToWorld(new THREE.Vector3(-.48,1.45,-35));camera.position.lerp(eye,.2);camera.lookAt(look)}
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.035);
+ if(snowMat.userData.snowShader)snowMat.userData.snowShader.uniforms.uSnowTime.value+=dt;
+ if(started){
+  const forward=new THREE.Vector3(-Math.sin(car.rotation.y),0,-Math.cos(car.rotation.y));
+  const right=new THREE.Vector3(Math.cos(car.rotation.y),0,-Math.sin(car.rotation.y));
+  let longitudinal=vx*forward.x+vz*forward.z;
+  let lateral=vx*right.x+vz*right.z;
+  const throttle=keys.gas?1:0,braking=keys.brake?1:0;
+  longitudinal+=(throttle?(longitudinal<0?19:13):0)*dt;
+  if(braking){longitudinal-=Math.sign(longitudinal)*Math.min(Math.abs(longitudinal),31*dt);if(Math.abs(longitudinal)<1.2&&throttle===0)longitudinal-=7*dt}
+  else longitudinal*=Math.exp(-(.42+Math.abs(longitudinal)*.009)*dt);
+  longitudinal=THREE.MathUtils.clamp(longitudinal,-13,47);
+  const turn=(keys.left?-1:0)+(keys.right?1:0);
+  steer=THREE.MathUtils.damp(steer,turn,4.8,dt);
+  const desiredYaw=steer*longitudinal*.052;
+  yawRate+=(desiredYaw-yawRate)*(1-Math.exp(-(2.2+Math.abs(longitudinal)*.045)*dt));
+  if(Math.abs(longitudinal)<.7)yawRate*=Math.exp(-4*dt);
+  car.rotation.y+=yawRate*dt;
+  // Snow has limited lateral grip, so steering can produce a controlled slide.
+  lateral*=Math.exp(-(.67+Math.abs(longitudinal)*.075)*dt);
+  const nf=new THREE.Vector3(-Math.sin(car.rotation.y),0,-Math.cos(car.rotation.y));
+  const nr=new THREE.Vector3(Math.cos(car.rotation.y),0,-Math.sin(car.rotation.y));
+  vx=nf.x*longitudinal+nr.x*lateral;vz=nf.z*longitudinal+nr.z*lateral;
+  const oldPos=car.position.clone();
+  car.position.x+=vx*dt;car.position.z+=vz*dt;
+  for(const obstacle of collisionMeshes){
+   if(!obstacle.visible)continue;
+   const b=new THREE.Box3().setFromObject(obstacle);
+   if(car.position.x>b.min.x-1.25&&car.position.x<b.max.x+1.25&&car.position.z>b.min.z-2.2&&car.position.z<b.max.z+2.2&&b.max.y>.35){
+    car.position.x=oldPos.x;car.position.z=oldPos.z;vx*=-.22;vz*=-.22;yawRate*=.35;break;
+   }
+  }
+  if(Math.abs(car.position.x)>185||Math.abs(car.position.z)>185){car.position.x=THREE.MathUtils.clamp(car.position.x,-185,185);car.position.z=THREE.MathUtils.clamp(car.position.z,-185,185);vx*=.25;vz*=.25}
+  speed=Math.abs(longitudinal)*3.6;
+  bodyRoll=THREE.MathUtils.damp(bodyRoll,-steer*Math.min(Math.abs(longitudinal)*.018,.16),5,dt);
+  bodyPitch=THREE.MathUtils.damp(bodyPitch,(throttle?-.025:braking?.045:0),4,dt);
+  car.rotation.z=bodyRoll;car.rotation.x=bodyPitch;
+  for(const w of wheels)w.rotation.x-=longitudinal*dt*.8;
+  for(const f of flakes){f.position.z+=Math.max(0,longitudinal)*dt*.5+dt*5;f.position.y-=dt*1.5;if(f.position.z>8){f.position.z=-130;f.position.y=18}if(f.position.y<0)f.position.y=18}
+  document.getElementById('speed').textContent=String(Math.round(speed)).padStart(3,'0');
+ }
+if(mode===0){const target=car.localToWorld(new THREE.Vector3(0,4.1,9.5));camera.position.lerp(target,1-Math.exp(-5*dt));const aim=car.localToWorld(new THREE.Vector3(0,1.05,-4.5));camera.lookAt(aim)}else{const eye=car.localToWorld(new THREE.Vector3(-.48,1.58,.05));const look=car.localToWorld(new THREE.Vector3(-.48,1.45,-35));camera.position.lerp(eye,.2);camera.lookAt(look)}
 renderer.render(scene,camera)}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
