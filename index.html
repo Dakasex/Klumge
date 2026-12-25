@@ -85,7 +85,8 @@ if(THREE.GLTFLoader){
     let bounds=new THREE.Box3().setFromObject(model);
     const dims=bounds.getSize(new THREE.Vector3());
     if(dims.x>dims.z)model.rotation.y=Math.PI/2;
-    // The imported asset faces opposite the driving direction; rotate it 180 degrees.\n    model.rotation.y+=Math.PI;
+    // The imported asset faces opposite the driving direction; rotate it 180 degrees.
+    model.rotation.y+=Math.PI;
     bounds.setFromObject(model);
     const size=bounds.getSize(new THREE.Vector3());
     model.scale.setScalar(4.5/Math.max(size.x,size.z));
@@ -104,7 +105,7 @@ const snow=new THREE.Group();scene.add(snow);const flakes=[];for(let i=0;i<280;i
 const keys={left:false,right:false,gas:false,brake:false};let speed=0,steer=0,started=false,mode=0;
 let vx=0,vz=0,yawRate=0,bodyRoll=0,bodyPitch=0;
 const collisionMeshes=[];
-scene.traverse(o=>{if(o.isMesh && o!==ground && o!==car && o.geometry && o.geometry.type==='BoxGeometry')collisionMeshes.push(o)});
+scene.traverse(o=>{if(o.isMesh && o!==ground && !car.getObjectById(o.id) && o.geometry && o.geometry.type==='BoxGeometry')collisionMeshes.push(o)});
 function reset(){speed=0;vx=0;vz=0;yawRate=0;steer=0;bodyRoll=0;bodyPitch=0;car.position.set(0,0,28);car.rotation.set(0,0,0)}
 function setKey(k,v){keys[k]=v}
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const on=e=>{if(e.cancelable)e.preventDefault();setKey(k,true)};const off=e=>{if(e&&e.cancelable)e.preventDefault();setKey(k,false)};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>b.addEventListener(ev,off));b.addEventListener('touchstart',on,{passive:false});['touchend','touchcancel'].forEach(ev=>b.addEventListener(ev,off,{passive:false}))});
