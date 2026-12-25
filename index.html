@@ -12,7 +12,7 @@
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07111d);scene.fog=new THREE.FogExp2(0x07111d,.009);
-const camera=new THREE.PerspectiveCamera( sixty=65,innerWidth/innerHeight,.1,650);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,650);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xb9d7f3,0x18202a,1.35));const moon=new THREE.DirectionalLight(0xc5ddf5,2.0);moon.position.set(-25,45,-25);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);moon.shadow.camera.left=-35;moon.shadow.camera.right=35;moon.shadow.camera.top=35;moon.shadow.camera.bottom=-35;scene.add(moon);
 const fill=new THREE.PointLight(0x7ca9d5,35,90);fill.position.set(12,9,-30);scene.add(fill);
@@ -39,8 +39,6 @@ addBox(car,2.05,.43,4.35,0,.72,0,red);
 addBox(car,1.94,.18,1.48,0,1.0,-1.34,red);
 addBox(car,1.92,.17,1.18,0,.98,1.48,redDark);
 addBox(car,2.0,.22,3.55,0,.48,0,redDark);
-const cabin=new THREE.Group();cabin.position.set(0,1.0,.12);car.add(cabin);
-addShape(cabin,[[-.82,0],[-.66,.64],[-.43,.83],[.48,.83],[.72,.59],[.85,0]],.0,glass);
 let roof=addBox(car,1.24,.13,1.35,0,1.86,.13,red);roof.scale.set(1,1,1);
 let windshield=addBox(car,1.53,.67,.07,0,1.48,-.73,glass);windshield.rotation.x=-.27;
 let rearGlass=addBox(car,1.48,.58,.07,0,1.46,1.03,glass);rearGlass.rotation.x=.32;
