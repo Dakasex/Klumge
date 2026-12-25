@@ -1,137 +1,69 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>WINTER DRIVE — Night Run</title>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Winter Drive</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050a12;color:#eaf4ff;font-family:Arial,sans-serif}canvas{display:block}
-#hud{position:fixed;inset:0;pointer-events:none}.brand{position:absolute;top:24px;left:28px;letter-spacing:.22em;font-size:12px;color:#b8d7f4}.brand b{display:block;font-size:22px;letter-spacing:.16em;color:white;margin-top:5px}#stats{position:absolute;top:24px;right:28px;text-align:right;font-size:12px;letter-spacing:.12em;color:#a8c4dc}#speed{font-size:38px;font-weight:200;color:#fff;letter-spacing:0}#speed small{font-size:11px;color:#9eb4c8}#help{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:.12em;color:#b9cddd;text-align:center;white-space:nowrap}#hint{position:absolute;bottom:24px;right:28px;color:#8da9c0;font-size:11px;letter-spacing:.1em}
-#overlay{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,rgba(2,8,16,.48),rgba(2,8,16,.82));transition:opacity .7s;z-index:3}.panel{text-align:center;padding:32px}.eyebrow{letter-spacing:.35em;color:#a9c7df;font-size:11px}.panel h1{font-size:clamp(38px,8vw,82px);font-weight:200;letter-spacing:.16em;margin:18px 0 8px}.panel p{color:#b4c6d6;letter-spacing:.08em;font-size:12px;line-height:1.8}button{pointer-events:auto;background:transparent;color:#fff;border:1px solid #9bbbd4;padding:15px 34px;letter-spacing:.24em;margin-top:20px;cursor:pointer}button:hover{background:#d9efff;color:#07111d}
-#mobile{position:fixed;bottom:70px;left:0;right:0;display:none;justify-content:space-between;padding:0 24px;pointer-events:none;z-index:2}.pad{display:flex;gap:9px}.pad button{margin:0;padding:16px 19px;background:#10223499;border-color:#7896ae88;border-radius:6px;backdrop-filter:blur(8px)}.pad.actions{flex-direction:column;gap:7px}.pad.actions button{padding:10px 12px;font-size:10px;letter-spacing:.08em}@media(max-width:900px),(pointer:coarse){.brand{top:12px;left:12px}.brand b{font-size:14px}#stats{top:12px;right:12px}#speed{font-size:25px}#help{display:none}#hint{display:none}#mobile{display:flex;bottom:18px;padding:0 12px;align-items:flex-end;gap:8px;pointer-events:auto}.pad{gap:8px}.pad button{pointer-events:auto;min-width:54px;min-height:58px;padding:14px 15px;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}.pad.actions button{min-width:76px;min-height:42px;padding:10px 8px;font-size:10px}.pad.actions{gap:8px}}
-</style></head><body>
-<div id="overlay"><div class="panel"><div class="eyebrow">A WINTER NIGHT EXPERIENCE</div><h1>WINTER DRIVE</h1><p>ЗАСНЕЖЕННАЯ ДОРОГА · НОЧНОЙ ЛЕС · НОВАЯ МАШИНА<br>WASD / СТРЕЛКИ — УПРАВЛЕНИЕ · C — КАМЕРА</p><button id="start">НАЧАТЬ ПОЕЗДКУ</button></div></div>
-<div id="hud"><div class="brand">NORTH / 02<b>WINTER DRIVE</b></div><div id="stats"><div id="speed">000 <small>KM/H</small></div><div>GEAR&nbsp; D</div></div><div id="help">WASD / ↑ ↓ ← → &nbsp; DRIVE &nbsp; · &nbsp; C &nbsp; CAMERA &nbsp; · &nbsp; R &nbsp; RESET</div><div id="hint">NIGHT RUN — ENDLESS ROAD</div></div>
-<div id="mobile"><div class="pad"><button data-key="ArrowLeft">←</button><button data-key="ArrowRight">→</button></div><div class="pad actions"><button id="mobile-camera">КАМЕРА</button><button id="mobile-reset">СБРОС</button></div><div class="pad"><button data-key="ArrowDown">↓</button><button data-key="ArrowUp">↑</button></div></div>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08111c;color:#fff;font-family:Arial,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none}.brand{position:absolute;top:14px;left:14px;font-size:12px;letter-spacing:3px}.speed{position:absolute;right:14px;top:12px;text-align:right;font-size:12px;color:#cde2f5}.speed b{display:block;font-size:28px;color:#fff;font-weight:400}
+#mobile{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 12px;z-index:5;pointer-events:auto}
+.group{display:flex;gap:8px;align-items:flex-end}.group.actions{flex-direction:column}
+button{color:white;background:#122b43dd;border:1px solid #9dbbd088;border-radius:12px;font-size:23px;min-width:58px;min-height:60px;padding:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+.actions button{font-size:11px;letter-spacing:1px;min-width:76px;min-height:42px}
+#overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(#07111dcc,#07111df2);text-align:center;padding:24px}
+#overlay h1{font-size:clamp(34px,9vw,64px);font-weight:300;letter-spacing:5px;margin:12px 0}
+#overlay p{font-size:12px;line-height:1.8;color:#c5d8e8}
+#start{font-size:14px;letter-spacing:2px;min-height:52px;padding:14px 28px;background:#d9ecfa;color:#081522;border:0;border-radius:8px}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="brand">WINTER DRIVE · VAZ 2107</div><div class="speed"><b id="speed">0</b> KM/H</div></div>
+<div id="mobile">
+ <div class="group"><button data-key="left">←</button><button data-key="right">→</button></div>
+ <div class="group actions"><button id="camera">КАМЕРА</button><button id="reset">СБРОС</button></div>
+ <div class="group"><button data-key="brake">↓</button><button data-key="gas">↑</button></div>
+</div>
+<div id="overlay"><div><div style="letter-spacing:4px;color:#b9d8f0">ЗАСНЕЖЕННАЯ НОЧНАЯ ДОРОГА</div><h1>WINTER DRIVE</h1><p>УПРАВЛЕНИЕ КНОПКАМИ НА ЭКРАНЕ<br>← → ПОВОРОТ · ↑ ГАЗ · ↓ ТОРМОЗ</p><button id="start">ПОЕХАЛИ</button></div></div>
 <script>
-window.__driveRequested=false;
-document.addEventListener('DOMContentLoaded',()=>{
- const start=document.getElementById('start');
- if(start) start.addEventListener('click',()=>{
-  window.__driveRequested=true;
-  const overlay=document.getElementById('overlay');
-  if(overlay){overlay.style.opacity='0';setTimeout(()=>overlay.style.display='none',700)}
-  if(window.__startGame) window.__startGame();
- });
-});
-window.addEventListener('error',e=>{
- const p=document.querySelector('#overlay .panel p');
- if(p) p.textContent='Ошибка загрузки игры. Проверь подключение к интернету и обнови страницу.';
-});
-window.addEventListener('unhandledrejection',()=>{
- const p=document.querySelector('#overlay .panel p');
- if(p) p.textContent='Не удалось загрузить игровой модуль. Проверь интернет и обнови страницу.';
-});
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const speedEl=document.getElementById('speed');
+let w=0,h=0,dpr=1,speed=0,offset=0,steer=0,started=false,view=0;
+const keys={left:false,right:false,gas:false,brake:false};
+function resize(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+function polygon(points,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fill()}
+function tree(x,y,s){ctx.fillStyle='#332f2c';ctx.fillRect(x-2*s,y,4*s,18*s);for(let i=0;i<3;i++){let yy=y-i*13*s;polygon([[x,yy-34*s],[x-17*s+i*3*s,yy],[x+17*s-i*3*s,yy]],i%2?'#173a36':'#21443d');polygon([[x,yy-34*s],[x-7*s,yy-19*s],[x+7*s,yy-19*s]],'#dce8ee')}}
+function drawCar(){let y=h*.73,scale=Math.min(w/390,1.15);ctx.save();ctx.translate(w/2+steer*18,y);ctx.scale(scale,scale);
+polygon([[-75,15],[-69,-45],[-48,-72],[48,-72],[69,-45],[75,15]],'#203e68');
+polygon([[-47,-51],[-34,-68],[34,-68],[47,-51]],'#152b3c');polygon([[-40,-49],[40,-49],[33,-26],[-33,-26]],'#294657');
+ctx.fillStyle='#aebbc4';ctx.fillRect(-75,5,150,8);ctx.fillStyle='#10151b';ctx.fillRect(-70,-5,140,12);
+ctx.fillStyle='#e8f3ff';ctx.fillRect(-61,-37,17,10);ctx.fillRect(44,-37,17,10);
+ctx.fillStyle='#cf2635';ctx.fillRect(-67,-1,12,8);ctx.fillRect(55,-1,12,8);
+ctx.fillStyle='#0a0d12';ctx.fillRect(-78,-10,13,39);ctx.fillRect(65,-10,13,39);
+ctx.restore()}
+function render(){
+ctx.clearRect(0,0,w,h);
+let sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#071321');sky.addColorStop(.58,'#263b4e');sky.addColorStop(1,'#d0dce5');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ctx.fillStyle='#e3ebf0';ctx.fillRect(0,h*.48,w,h*.52);
+let horizon=h*.43,curve=Math.sin(offset*.0007)*w*.12;
+polygon([[w*.43+curve*.1,horizon],[w*.57+curve*.1,horizon],[w*1.35,h],[w*-.35,h]],'#242d37');
+polygon([[w*.425+curve*.1,horizon],[w*.43+curve*.1,horizon],[w*-.30,h],[w*-.35,h]],'#f1f5f7');
+polygon([[w*.57+curve*.1,horizon],[w*.575+curve*.1,horizon],[w*1.35,h],[w*1.30,h]],'#f1f5f7');
+for(let i=0;i<26;i++){let t=((i/26+((offset*.00045)%1))%1);let y=horizon+t*t*(h-horizon);let side=i%2?1:-1;let x=w/2+curve*t+side*(w*.18+t*w*.55);tree(x,y,0.22+t*.85)}
+for(let i=0;i<12;i++){let t=((i/12+((offset*.001)%1))%1);let y=horizon+t*t*(h-horizon);let x=w/2+curve*t;let ww=1+t*5;ctx.fillStyle='#e9f1f5';ctx.fillRect(x-ww/2,y,ww,Math.max(2,t*18))}
+if(view===0){drawCar()}else{ctx.fillStyle='#111c29';ctx.fillRect(0,h*.79,w,h*.21);ctx.fillStyle='#293e51';ctx.fillRect(w*.12,h*.83,w*.76,h*.06);ctx.fillStyle='#d8e7f2';ctx.font='14px Arial';ctx.textAlign='center';ctx.fillText('КАМЕРА СНАРУЖИ',w/2,h*.91)}
+if(started){speed+=keys.gas?0.65:keys.brake?-1.1:-.12;speed=Math.max(0,Math.min(180,speed));if(keys.left)steer=Math.max(-1,steer-.055);else if(keys.right)steer=Math.min(1,steer+.055);else steer*=.91;offset+=speed*1.7;speedEl.textContent=Math.round(speed)}
+requestAnimationFrame(render)}
+document.getElementById('start').addEventListener('click',()=>{started=true;document.getElementById('overlay').style.display='none'});
+document.getElementById('camera').addEventListener('click',()=>view=1-view);
+document.getElementById('reset').addEventListener('click',()=>{speed=0;steer=0;offset=0});
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;const on=e=>{if(e.cancelable)e.preventDefault();keys[k]=true};const off=e=>{if(e&&e.cancelable)e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>b.addEventListener(ev,off));b.addEventListener('touchstart',on,{passive:false});['touchend','touchcancel'].forEach(ev=>b.addEventListener(ev,off,{passive:false}))});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=true;if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=true;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=true;if(e.key.toLowerCase()==='c')view=1-view;if(e.key.toLowerCase()==='r'){speed=0;steer=0;offset=0}});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=false;if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=false;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=false});
+render();
+})();
 </script>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x07111d);scene.fog=new THREE.FogExp2(0x07111d,.009);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,650);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xb9d7f3,0x18202a,1.35));const moon=new THREE.DirectionalLight(0xc5ddf5,2.0);moon.position.set(-25,45,-25);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);moon.shadow.camera.left=-35;moon.shadow.camera.right=35;moon.shadow.camera.top=35;moon.shadow.camera.bottom=-35;scene.add(moon);
-const fill=new THREE.PointLight(0x7ca9d5,35,90);fill.position.set(12,9,-30);scene.add(fill);
-const mat=(color,roughness=.7,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
-const snowMat=mat(0xe4edf4,.95), roadMat=mat(0x202832,.88), shoulderMat=mat(0xaab8c5,1);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(320,700),snowMat);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.08,-270);ground.receiveShadow=true;scene.add(ground);
-const road=new THREE.Mesh(new THREE.PlaneGeometry(13,700),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,.01,-270);road.receiveShadow=true;scene.add(road);
-for(const x of [-7.1,7.1]){const edge=new THREE.Mesh(new THREE.BoxGeometry(.22,.08,700),mat(0xdce7ee));edge.position.set(x,.04,-270);scene.add(edge)}
-const dashMat=new THREE.MeshBasicMaterial({color:0xb7c5d0});for(let z=-610;z<80;z+=13){let d=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,5.5),dashMat);d.position.set(0,.04,z);scene.add(d)}
-// Snowbanks and dense pine forest
-const trees=[];const trunkMat=mat(0x302a27),pineMats=[mat(0x102b2b),mat(0x143632),mat(0x1b403b)];
-function tree(x,z,s=1){const g=new THREE.Group();let tr=new THREE.Mesh(new THREE.CylinderGeometry(.11*s,.19*s,1.4*s,8),trunkMat);tr.position.y=.7*s;tr.castShadow=true;g.add(tr);for(let i=0;i<4;i++){let r=(1.25-i*.18)*s,h=(2.25-i*.2)*s,y=(1.55+i*.72)*s;let c=new THREE.Mesh(new THREE.ConeGeometry(r,h,9),pineMats[i%3]);c.position.y=y;c.castShadow=true;g.add(c);let cap=new THREE.Mesh(new THREE.ConeGeometry(r*.86,.28*s,9),snowMat);cap.position.y=y+h*.34;g.add(cap)}g.position.set(x,0,z);scene.add(g);trees.push(g)}
-for(let z=-620;z<80;z+=8){tree(-10-Math.random()*26,z,.7+Math.random()*1.1);tree(10+Math.random()*26,z-3,.7+Math.random()*1.1)}
-// Mountain silhouettes and distant moon
-for(let i=0;i<26;i++){let m=new THREE.Mesh(new THREE.ConeGeometry(14+Math.random()*18,24+Math.random()*35,6),mat(0x182737,1));m.position.set((i%2?1:-1)*(38+Math.random()*85),8,-145-i*19);scene.add(m)}
-const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(5,24,24),new THREE.MeshBasicMaterial({color:0xc9d9e8}));moonDisc.position.set(-45,42,-190);scene.add(moonDisc);
-// Classic VAZ-2107 inspired boxy sedan — chrome grille, four round lamps, upright cabin
-const car=new THREE.Group();scene.add(car);
-const paint=mat(0x263e65,.28,.62), paintDark=mat(0x172b49,.32,.55), black=mat(0x090d12,.48,.18), glass=mat(0x172b3b,.12,.55), chrome=mat(0xb9c4cb,.2,.9), rubber=mat(0x080a0d,.94), trim=mat(0x171c22,.55,.25);
-const headMat=new THREE.MeshStandardMaterial({color:0xf4f7ff,emissive:0xd9eaff,emissiveIntensity:1.6});
-const tailMat=new THREE.MeshStandardMaterial({color:0xff2435,emissive:0x9d0010,emissiveIntensity:1.2});
-function addBox(parent,w,h,d,x,y,z,material){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-function addCylinder(parent,r1,r2,h,x,y,z,material,segments=24,rotX=0,rotY=0,rotZ=0){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y,z);m.rotation.set(rotX,rotY,rotZ);m.castShadow=true;parent.add(m);return m}
-// Long, squared-off body and flat hood/trunk
-addBox(car,2.02,.52,4.55,0,.76,0,paint);
-addBox(car,1.96,.18,1.35,0,1.08,-1.55,paint);
-addBox(car,1.96,.18,1.0,0,1.06,1.72,paint);
-addBox(car,2.04,.16,4.25,0,.49,0,paintDark);
-// Boxy greenhouse with clear side windows and roof
-addBox(car,1.72,.12,2.12,0,1.93,.02,paint);
-for(const x of [-.82,.82]){
- addBox(car,.11,.86,.12,x,1.48,-.77,paint);
- addBox(car,.11,.86,.12,x,1.48,.78,paint);
- addBox(car,.10,.78,.11,x,1.46,.05,paint);
- addBox(car,.055,.58,1.28,x*1.005,1.48,-.03,glass);
-}
-let wf=addBox(car,1.58,.72,.055,0,1.49,-1.02,glass);wf.rotation.x=-.12;
-let wr=addBox(car,1.58,.68,.055,0,1.49,1.08,glass);wr.rotation.x=.12;
-addBox(car,1.76,.10,2.1,0,1.98,.02,paint);
-// chrome window surrounds and side belt trim
-for(const x of [-.89,.89]){addBox(car,.035,.045,2.05,x,1.11,.02,chrome);addBox(car,.035,.045,1.92,x,1.82,.02,chrome)}
-// VAZ-style front fascia: four round headlights and narrow vertical grille
-addBox(car,1.86,.42,.12,0,.91,-2.31,paintDark);
-addBox(car,.72,.34,.08,0,.99,-2.39,black);
-for(let i=0;i<7;i++)addBox(car,.035,.29,.035,-.29+i*.097,.99,-2.44,chrome);
-for(const x of [-.72,.72]){
- const lamp= new THREE.Mesh(new THREE.CylinderGeometry(.235,.235,.09,32),chrome);lamp.rotation.x=Math.PI/2;lamp.position.set(x,1.0,-2.39);car.add(lamp);
- const lens=new THREE.Mesh(new THREE.CircleGeometry(.195,32),headMat);lens.position.set(x,1.0,-2.445);car.add(lens);
- const indicator=addBox(car,.23,.12,.08,x,.72,-2.39,new THREE.MeshStandardMaterial({color:0xffa52b,emissive:0x9c4b00,emissiveIntensity:.7}));
- const spot=new THREE.SpotLight(0xdcecff,115,90,.38,.5,1.2);spot.position.set(x,1.0,-2.42);spot.target.position.set(x*1.3,.05,-60);car.add(spot,spot.target);
-}
-// Chrome bumpers, overriders and rear lamps
-addBox(car,2.12,.13,.16,0,.55,-2.4,chrome);addBox(car,2.12,.13,.16,0,.55,2.36,chrome);
-for(const x of [-.83,.83]){addBox(car,.11,.28,.12,x,.58,-2.4,black);addBox(car,.11,.28,.12,x,.58,2.36,black);addBox(car,.23,.34,.08,x,.91,2.32,tailMat);addBox(car,.25,.09,.08,x,.69,2.32,mat(0xffc15c,.4,0))}
-addBox(car,1.7,.1,.07,0,.93,2.34,chrome);
-// Door seams, handles, mirrors and classic side rub strips
-for(const x of [-1,1]){
- addBox(car,.025,.62,1.05,x*1.012,1.23,-.05,paintDark);
- addBox(car,.055,.055,.22,x*1.025,1.57,-.52,chrome);
- addBox(car,.055,.055,.22,x*1.025,1.57,.58,chrome);
- addBox(car,.13,.12,.24,x*1.08,1.67,-.88,paint);
- addBox(car,.18,.045,2.45,x*1.015,.91,.02,chrome);
-}
-// Four black tires with silver classic steel wheels and small hub caps
-const wheels=[];for(const x of [-1,1])for(const z of [-1.42,1.42]){
- const wg=new THREE.Group();wg.position.set(x*1.02,.53,z);car.add(wg);
- const tire=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.27,32),rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;wg.add(tire);
- const rim=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.285,24),chrome);rim.rotation.z=Math.PI/2;wg.add(rim);
- const center=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.30,24),mat(0xd5dce1,.25,.8));center.rotation.z=Math.PI/2;wg.add(center);
- for(let i=0;i<8;i++){const a=i*Math.PI/4;const bolt=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),black);bolt.position.set(x>0?.15:-.15,Math.sin(a)*.2,Math.cos(a)*.2);wg.add(bolt)}
- wheels.push(wg);
-}
-// Interior visible from the driver's seat
-const interior=mat(0x171a1d,.88), dashMat=mat(0x24282c,.72), seatMat=mat(0x292b2e,.92);
-addBox(car,1.62,.16,.46,0,1.18,-.54,dashMat);
-addBox(car,1.48,.13,.48,0,1.28,-.48,interior);
-addBox(car,1.38,.10,.62,0,.52,.52,interior);
-for(const x of [-.48,.48]){addBox(car,.48,.78,.48,x,.92,.72,seatMat);addBox(car,.48,.32,.16,x,1.43,.88,seatMat)}
-// steering column and wheel (driver's side)
-const steering=new THREE.Mesh(new THREE.TorusGeometry(.27,.035,10,36),black);steering.position.set(-.52,1.34,-.29);steering.rotation.x=.18;car.add(steering);
-const hub=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.09,16),chrome);hub.rotation.x=Math.PI/2;hub.position.set(-.52,1.34,-.29);car.add(hub);
-for(let i=0;i<3;i++){let spoke=addBox(car,.035,.34,.035,-.52,1.34,-.29,chrome);spoke.rotation.z=i*Math.PI/1.5}
-addBox(car,.46,.035,.13,-.52,1.48,-.55,black);
-for(let i=0;i<3;i++){let gauge=new THREE.Mesh(new THREE.CircleGeometry(.075,20),new THREE.MeshBasicMaterial({color:0x9eb9c8}));gauge.position.set(-.25+i*.18,1.31,-.79);car.add(gauge)}
-// Gear lever and rear-view mirror
-addCylinder(car,.025,.035,.34,0,.83,.03,chrome,12);
-addCylinder(car,.07,.07,.08,0,1.02,.03,black,16);
-addBox(car,.28,.12,.045,0,1.91,-.76,black);
-car.position.set(0,0,2.5);
-const snow=new THREE.Group();scene.add(snow);const flakes=[];for(let i=0;i<1150;i++){let f=new THREE.Mesh(new THREE.SphereGeometry(.025+Math.random()*.045,5,5),new THREE.MeshBasicMaterial({color:0xf0f7ff,transparent:true,opacity:.8}));f.position.set((Math.random()-.5)*85,Math.random()*25-1,-Math.random()*190+25);snow.add(f);flakes.push(f)}
-// roadside reflector posts
-const posts=[];const reflectorRed=mat(0xc92732,.4,.15);for(let z=-590;z<50;z+=18)for(let side of [-1,1]){let p=new THREE.Group();let pole=addBox(p,.09,1.1,.09,0,.55,0,chrome);addBox(p,.12,.16,.1,0,.88,0,reflectorRed);p.position.set(side*7.9,0,z);scene.add(p);posts.push(p)}
-const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='c')camMode=(camMode+1)%3;if(e.key.toLowerCase()==='r')reset()});document.getElementById('mobile-camera').addEventListener('click',()=>camMode=(camMode+1)%3);document.getElementById('mobile-reset').addEventListener('click',reset);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key.toLowerCase();const down=e=>{if(e.cancelable)e.preventDefault();keys[k]=true};const up=e=>{if(e&&e.cancelable)e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',down);['pointerup','pointerleave','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,up));b.addEventListener('touchstart',down,{passive:false});['touchend','touchcancel'].forEach(ev=>b.addEventListener(ev,up,{passive:false}));b.addEventListener('contextmenu',e=>e.preventDefault())});
-let speed=0,steer=0,camMode=1,started=window.__driveRequested===true,clock=new THREE.Clock(),drift=0;
-function reset(){speed=0;steer=0;car.position.x=0;car.rotation.y=0}
-window.__startGame=()=>{started=true};
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started){let accel=keys['w']||keys['arrowup'],brake=keys['s']||keys['arrowdown'];speed+=(accel?19:brake?-34:-5)*dt;speed=THREE.MathUtils.clamp(speed,0,220);let turn=(keys['a']||keys['arrowleft']?-1:0)+(keys['d']||keys['arrowright']?1:0);steer=THREE.MathUtils.damp(steer,turn,4,dt);drift=THREE.MathUtils.damp(drift,Math.abs(turn)*Math.min(speed/125,1),2,dt);car.position.x=THREE.MathUtils.clamp(car.position.x+steer*speed*.011*dt,-4.7,4.7);car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-steer*.18-drift*steer*.12,3,dt);for(let w of wheels)w.rotation.x-=speed*dt*.035;for(let t of trees){t.position.z+=speed*dt*.23;if(t.position.z>28)t.position.z=-620}for(let p of posts){p.position.z+=speed*dt*.23;if(p.position.z>28)p.position.z=-620}for(let f of flakes){f.position.z+=speed*dt*.8+dt*8;f.position.y-=dt*(1+speed*.012);if(f.position.z>15){f.position.z=-185;f.position.y=22}if(f.position.y<-.5)f.position.y=22}document.getElementById('speed').innerHTML=String(Math.round(speed)).padStart(3,'0')+' <small>KM/H</small>'}
-if(camMode===1){const eye=car.localToWorld(new THREE.Vector3(-.48,1.58,.02));const view=car.localToWorld(new THREE.Vector3(-.48,1.48,-38));camera.position.lerp(eye,.22);camera.lookAt(view)}else if(camMode===0){camera.position.lerp(new THREE.Vector3(car.position.x*.55,3.0,car.position.z+7.0),.065);camera.lookAt(new THREE.Vector3(car.position.x,1,-2))}else{camera.position.lerp(new THREE.Vector3(car.position.x+5.8,3.8,car.position.z+6),.07);camera.lookAt(new THREE.Vector3(car.position.x,1,-3))}
-renderer.render(scene,camera)}
-animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-</script></body></html>
+</body></html>
