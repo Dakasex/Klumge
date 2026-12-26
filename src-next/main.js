@@ -205,7 +205,7 @@ async function boot() {
       const x=side*(39+(row%3)*8);
       const width=25+(row%3)*5,depth=64+(row%2)*13,height=36+(row%4)*13;
       const base=makeBox("downtown tower "+buildingIndex,width,height,depth,x,height/2,z,buildingMats[buildingIndex%buildingMats.length]);
-      base.receiveShadows=true;
+      base.receiveShadows=true;shadows.addShadowCaster(base);
       facadePlane("rain streak facade "+buildingIndex,width*.96,height*.94,x,height*.51,z-depth/2-.09,facadeAtlases[buildingIndex%4],Math.PI);
       facadePlane("side return facade "+buildingIndex,depth*.96,height*.94,x-side*width/2-.1,height*.51,z,facadeAtlases[(buildingIndex+1)%4],side>0?Math.PI/2:-Math.PI/2);
       // Cornice, parapet and vertical metal fins.
@@ -309,7 +309,7 @@ async function boot() {
     const z=-590+i*57;
     const root=new B.TransformNode("palm tree",scene);root.position.set(side*(24+(i%2)*2),0,z);
     const trunk=B.MeshBuilder.CreateCylinder("palm trunk",{height:8.5,diameterTop:.2,diameterBottom:.48,tessellation:8},scene);
-    trunk.parent=root;trunk.position.y=4.25;trunk.material=palmMat;trunk.rotation.z=side*.035;
+    trunk.parent=root;trunk.position.y=4.25;trunk.material=palmMat;trunk.rotation.z=side*.035;shadows.addShadowCaster(trunk);
     for(let k=0;k<9;k++){
       const frond=B.MeshBuilder.CreateBox("palm frond",{width:.24,height:.13,depth:5.8},scene);
       frond.parent=root;frond.position.set(0,8.35,0);frond.material=leafMat;
@@ -456,7 +456,7 @@ async function boot() {
   m5Root.setEnabled(true);
   const activeCar=m5Root;
   camera.lockedTarget=activeCar;
-  shadows.addShadowCaster(activeCar,true);
+  for(const carMesh of activeCar.getChildMeshes())shadows.addShadowCaster(carMesh);
   // Fine rain streaks around the player; emitter follows the car without moving the world.
   const rainTexture=new B.DynamicTexture("rain streak sprite",{width:16,height:64},scene,true);
   const rainCtx=rainTexture.getContext();
