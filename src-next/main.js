@@ -453,6 +453,24 @@ async function boot() {
   const activeCar=m5Root;
   camera.lockedTarget=activeCar;
   shadows.addShadowCaster(activeCar,true);
+  // Fine rain streaks around the player; emitter follows the car without moving the world.
+  const rainTexture=new B.DynamicTexture("rain streak sprite",{width:16,height:64},scene,true);
+  const rainCtx=rainTexture.getContext();
+  rainCtx.clearRect(0,0,16,64);
+  const rainGradient=rainCtx.createLinearGradient(0,0,0,64);
+  rainGradient.addColorStop(0,"rgba(150,195,255,0)");
+  rainGradient.addColorStop(.35,"rgba(170,210,255,.55)");
+  rainGradient.addColorStop(1,"rgba(205,225,255,0)");
+  rainCtx.fillStyle=rainGradient;rainCtx.fillRect(6,0,4,64);rainTexture.update(true);
+  const rain=new B.ParticleSystem("night rain",420,scene);
+  rain.particleTexture=rainTexture;rain.emitter=new B.Vector3(0,18,0);
+  rain.minEmitBox=new B.Vector3(-22,0,-38);rain.maxEmitBox=new B.Vector3(22,0,28);
+  rain.direction1=new B.Vector3(-.6,-18,-.3);rain.direction2=new B.Vector3(.6,-24,.3);
+  rain.minEmitPower=.7;rain.maxEmitPower=1.35;rain.minLifeTime=.7;rain.maxLifeTime=1.25;
+  rain.minSize=.018;rain.maxSize=.04;rain.emitRate=260;
+  rain.gravity=new B.Vector3(0,-1.2,0);rain.color1=new B.Color4(.42,.56,.78,.28);
+  rain.color2=new B.Color4(.62,.72,.92,.16);rain.colorDead=new B.Color4(.4,.5,.7,0);
+  rain.blendMode=B.ParticleSystem.BLENDMODE_STANDARD;rain.start();
   // Real forward-facing headlight cones follow the sedan body.
   for(const side of [-1,1]){
     const beam=new B.SpotLight("M5 LED headlight beam",new B.Vector3(side*.62,.92,-2.28),
@@ -570,6 +588,7 @@ async function boot() {
   engine.runRenderLoop(()=>{
     const dt=Math.min(engine.getDeltaTime()/1000,.04); elapsed+=dt;
     updateTrafficAI(dt);
+    rain.emitter.copyFrom(activeCar.position);rain.emitter.y+=17;
     const throttle=keys.has("KeyW")||keys.has("ArrowUp");
     const brake=keys.has("KeyS")||keys.has("ArrowDown");
     const left=keys.has("KeyA")||keys.has("ArrowLeft");
