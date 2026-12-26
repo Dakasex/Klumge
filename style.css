@@ -1062,3 +1062,18 @@ html, body {
   color: #f8fafc;
 }
 
+
+/* KLUMGE winter-rally touch controls */
+#mobile-controls{position:fixed;inset:auto 0 max(12px,env(safe-area-inset-bottom));z-index:80;display:none;align-items:flex-end;justify-content:space-between;padding:0 16px;pointer-events:none}
+.touch-wheel-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:auto}
+#touch-wheel{width:clamp(112px,28vw,150px);height:clamp(112px,28vw,150px);border:9px solid #dce8ee;border-radius:50%;background:radial-gradient(circle,#253b4a 0 15%,#0b1720 16% 26%,transparent 27%),linear-gradient(90deg,transparent 47%,#dce8ee 48% 52%,transparent 53%);box-shadow:0 6px 24px #0009,inset 0 0 12px #9fb3c1;position:relative;touch-action:none;user-select:none}
+#touch-wheel:before,#touch-wheel:after{content:"";position:absolute;background:#dce8ee;border-radius:5px}
+#touch-wheel:before{width:9px;height:44%;left:calc(50% - 4.5px);top:0}
+#touch-wheel:after{height:9px;width:44%;left:0;top:calc(50% - 4.5px)}
+#touch-wheel span{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);font:700 9px Orbitron,sans-serif;color:#dce8ee;letter-spacing:1px}
+.touch-wheel-wrap small{font:700 9px Orbitron,sans-serif;letter-spacing:2px;color:#e5f3fa;text-shadow:0 2px 6px #000}
+.touch-pedals{display:grid;grid-template-columns:repeat(2,minmax(68px,86px));gap:8px;pointer-events:auto}
+.touch-pedals button{min-height:48px;border:1px solid #d7e8f388;border-radius:10px;background:#10293bdc;color:#fff;font:700 10px Orbitron,sans-serif;letter-spacing:1px;touch-action:none;box-shadow:0 4px 14px #0007}
+.touch-pedals button[data-control="forward"]{background:#b4d9e8;color:#07131c}
+.touch-pedals button:active{transform:scale(.96);filter:brightness(1.25)}
+@media(max-width:900px),(pointer:coarse){#mobile-controls{display:flex}#info-overlay{top:10px;left:10px;padding:10px 12px;max-width:65vw}#info-overlay h1{font-size:13px}#info-overlay p{font-size:10px}.menu-content{max-height:100dvh;padding:12px}.cars-grid{grid-template-columns:1fr;max-width:420px;gap:10px}.car-card{padding:12px 14px;gap:8px}.car-preview-box{display:none}.menu-header{gap:4px}.menu-title{font-size:20px}}
