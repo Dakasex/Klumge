@@ -3,32 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#07131c">
-<title>KLUMGE — VAZ 2107 Winter Rally</title>
+<meta name="theme-color" content="#172a36">
+<title>KLUMGE — зимняя свобода</title>
 <link rel="stylesheet" href="./style.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js",
-    "three/": "https://cdn.jsdelivr.net/npm/three@0.185.1/",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/",
-    "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
-  }
-}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js","three/":"https://cdn.jsdelivr.net/npm/three@0.185.1/","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}
 </script>
 </head>
-<body class="menu-active">
+<body>
 <div id="app">
 <canvas id="webgl-canvas"></canvas>
 <div id="car-select-screen"></div>
 <div id="info-overlay" class="hidden">
-<div class="badge" id="info-badge">WINTER RALLY</div>
-<h1>KLUMGE · VAZ 2107</h1>
-<p id="info-car-name">Зимний ралли-заезд</p>
-<p id="info-controls" class="sub-text">WASD / стрелки · SPACE — ручник · SHIFT — ускорение · C — камера салона / снаружи</p><div id="camera-mode-hint" style="font-size:11px;opacity:.8;margin-top:5px">КАМЕРА: СНАРУЖИ</div>
+<div class="badge" id="info-badge">СВОБОДНОЕ КАТАНИЕ</div>
+<h1>KLUMGE · ЗИМНЯЯ ГЛУШЬ</h1>
+<p id="info-car-name">ВАЗ-2107 · свободный мир</p>
+<p id="info-controls" class="sub-text">WASD / стрелки — ехать · SPACE — ручник · C — камера · R — вернуть машину</p>
+<div id="camera-mode-hint">ЗИМНИЙ МИР</div>
 </div>
 <div id="mobile-controls" aria-label="Управление">
 <div class="touch-wheel-wrap"><div id="touch-wheel"><span>ВАЗ</span></div><small>РУЛЬ</small></div>
@@ -36,20 +30,15 @@
 <button data-control="backward">ТОРМОЗ</button>
 <button data-control="forward">ГАЗ</button>
 <button data-control="drift">РУЧНИК</button>
-<button data-control="nitro">BOOST</button>
 </div>
 </div>
 <div id="error-screen" hidden style="position:fixed;z-index:9999;inset:12px;padding:18px;border:1px solid #ef4444;border-radius:12px;background:#170b0d;color:#fff;font:14px/1.5 monospace;white-space:pre-wrap;overflow:auto;max-height:70vh"></div>
 <script>
 (() => {
-  const panel = document.getElementById('error-screen');
-  const show = (message) => {
-    if (!panel) return;
-    panel.hidden = false;
-    panel.textContent = 'KLUMGE — ОШИБКА ЗАПУСКА\\n\\n' + String(message) + '\\n\\nОбнови страницу после исправления.';
-  };
-  window.addEventListener('error', (event) => show(event.message || event.error || 'Неизвестная ошибка JavaScript'));
-  window.addEventListener('unhandledrejection', (event) => show(event.reason?.stack || event.reason || 'Ошибка загрузки модуля'));
+ const panel=document.getElementById('error-screen');
+ const show=(message)=>{if(!panel)return;panel.hidden=false;panel.textContent='KLUMGE — ОШИБКА ЗАПУСКА\n\n'+String(message)+'\n\nОбнови страницу после исправления.';};
+ window.addEventListener('error',e=>show(e.message||e.error||'Неизвестная ошибка JavaScript'));
+ window.addEventListener('unhandledrejection',e=>show(e.reason?.stack||e.reason||'Ошибка загрузки модуля'));
 })();
 </script>
 </div>
