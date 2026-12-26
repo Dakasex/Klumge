@@ -19,9 +19,9 @@ export function initCarSelectScreen(onStartRace) {
     <div class="menu-content">
       <!-- Header Area -->
       <header class="menu-header">
-        <div class="menu-tag">VEHICLE SHOWROOM // PHASE 3</div>
-        <h1 class="menu-title">SELECT YOUR CAR</h1>
-        <p class="menu-subtitle">Choose your high-performance machine to enter the circuit</p>
+        <div class="menu-tag">KLUMGE // WINTER RALLY</div>
+        <h1 class="menu-title">VAZ 2107 · RALLY EDITION</h1>
+        <p class="menu-subtitle">Задний привод · снег · лёд · горная трасса</p>
       </header>
 
       <!-- Car Cards Grid -->
@@ -106,7 +106,7 @@ export function initCarSelectScreen(onStartRace) {
             <div class="card-footer">
               <div class="select-indicator">
                 <span class="check-icon">✓</span>
-                <span class="select-text">${car.id === selectedCarId ? 'SELECTED' : 'CLICK TO SELECT'}</span>
+                <span class="select-text">${car.id === selectedCarId ? 'SELECTED' : 'ВЫБРАНО'}</span>
               </div>
             </div>
 
@@ -118,7 +118,7 @@ export function initCarSelectScreen(onStartRace) {
       <footer class="menu-footer">
         <button id="start-race-btn" class="start-race-btn" type="button">
           <span class="btn-pulse-ring"></span>
-          <span class="btn-text">START RACE</span>
+          <span class="btn-text">НАЧАТЬ ЗАЕЗД</span>
           <span class="btn-arrow">➔</span>
         </button>
 
