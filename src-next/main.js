@@ -300,7 +300,6 @@ async function boot() {
   // steering geometry and spring-damper body movement. Not a deformable soft-body solver.
   let speed=0, yaw=0, steer=0, lateralSpeed=0, yawRate=0, bodyHeave=0, bodyHeaveVelocity=0;
   let bodyPitch=0, bodyRoll=0;
-  const clock = new B.Clock();
   let elapsed=0;
   const rayGround=[ground,road];
   const wheelOffsets=[[-.82,-1.42],[.82,-1.42],[-.82,1.42],[.82,1.42]];
@@ -316,7 +315,7 @@ async function boot() {
     return hits?total/hits:0;
   }
   engine.runRenderLoop(()=>{
-    const dt=Math.min(clock.getDelta(),.04); elapsed+=dt;
+    const dt=Math.min(engine.getDeltaTime()/1000,.04); elapsed+=dt;
     updateTrafficAI(dt);
     const throttle=keys.has("KeyW")||keys.has("ArrowUp");
     const brake=keys.has("KeyS")||keys.has("ArrowDown");
