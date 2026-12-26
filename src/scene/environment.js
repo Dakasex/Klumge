@@ -5,7 +5,7 @@ export function setupEnvironment(scene) {
   const skyTop=new THREE.Color(0x263e52), horizon=new THREE.Color(0xaabdc8);
   scene.background=skyTop;
   new RGBELoader().load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/snowy_forest_1k.hdr', (hdr) => { hdr.mapping = THREE.EquirectangularReflectionMapping; scene.environment = hdr; scene.environmentIntensity = 0.62; }, undefined, (error) => console.warn('Winter HDRI unavailable; using built-in lighting.', error));
-  scene.fog=new THREE.FogExp2(0xb9cbd4,.0020);
+  scene.fog=new THREE.FogExp2(0xb9cbd4,.00165);
   const skyMaterial = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
     uniforms: {
@@ -39,14 +39,14 @@ export function setupEnvironment(scene) {
   const sky=new THREE.Mesh(new THREE.SphereGeometry(1600,48,24),skyMaterial);
   scene.add(sky);
 
-  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
-  const ctx=canvas.getContext('2d');ctx.fillStyle='#dfe8eb';ctx.fillRect(0,0,512,512);
-  for(let i=0;i<85000;i++){
+  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=1024;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#dfe8eb';ctx.fillRect(0,0,1024,1024);
+  for(let i=0;i<260000;i++){
     const n=Math.random()*18-9;
     ctx.fillStyle='rgba('+Math.round(225+n)+','+Math.round(234+n)+','+Math.round(240+n)+','+(.12+Math.random()*.3)+')';
-    ctx.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*2,1+Math.random()*2);
+    ctx.fillRect(Math.random()*1024,Math.random()*1024,1+Math.random()*2,1+Math.random()*2);
   }
-  const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(100,100);tex.colorSpace=THREE.SRGBColorSpace;
+  const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(150,150);tex.colorSpace=THREE.SRGBColorSpace;
   const groundGeo=new THREE.PlaneGeometry(2200,2200,180,180);groundGeo.rotateX(-Math.PI/2);
   const pos=groundGeo.attributes.position;
   for(let i=0;i<pos.count;i++){
@@ -55,29 +55,29 @@ export function setupEnvironment(scene) {
     pos.setY(i,hills);
   }
   groundGeo.computeVertexNormals();
-  const ground=new THREE.Mesh(groundGeo,new THREE.MeshStandardMaterial({map:tex,color:0xffffff,roughness:1,bumpMap:tex,bumpScale:.035}));
+  const ground=new THREE.Mesh(groundGeo,new THREE.MeshStandardMaterial({map:tex,color:0xffffff,roughness:1,bumpMap:tex,bumpScale:.045}));
   ground.position.y=-.28;ground.receiveShadow=true;scene.add(ground);
 
-  const trunkGeo=new THREE.CylinderGeometry(.18,.32,3.8,7);
+  const trunkGeo=new THREE.CylinderGeometry(.16,.38,4.2,9);
   const trunkMat=new THREE.MeshStandardMaterial({color:0x443c36,roughness:1});
-  const crownGeo=[new THREE.ConeGeometry(2.8,6.6,8),new THREE.ConeGeometry(2.2,5.6,8),new THREE.ConeGeometry(1.55,4.4,8)];
+  const crownGeo=[new THREE.ConeGeometry(3.0,6.8,10),new THREE.ConeGeometry(2.65,6.1,10),new THREE.ConeGeometry(2.25,5.3,10),new THREE.ConeGeometry(1.8,4.5,10),new THREE.ConeGeometry(1.35,3.6,10)];
   const green=[0x142f30,0x1b403e,0x244c49].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
   const snowMat=new THREE.MeshStandardMaterial({color:0xe8f0f3,roughness:1});
-  const count=1180, trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,count);
+  const count=2100, trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,count);
   const crowns=crownGeo.map((g,i)=>new THREE.InstancedMesh(g,green[i],count));
-  const caps=crownGeo.map((g,i)=>new THREE.InstancedMesh(new THREE.ConeGeometry([2.35,1.8,1.25][i],1.45,8),snowMat,count));
+  const caps=crownGeo.map((g,i)=>new THREE.InstancedMesh(new THREE.ConeGeometry([2.55,2.25,1.9,1.5,1.1][i],1.5,10),snowMat,count));
   const dummy=new THREE.Object3D();
   for(let i=0;i<count;i++){
     // Leave a broad clearing around the spawn and road corridor.
     let x,z,tries=0;
-    do { x=(Math.random()-.5)*900;z=(Math.random()-.5)*1100;tries++; }
+    do { x=(Math.random()-.5)*1250;z=(Math.random()-.5)*1450;tries++; }
     while(tries<30 && (Math.hypot(x,z)<48 || Math.abs(x)<18));
-    const s=.62+Math.random()*1.25, h=3.5*s;
+    const s=.68+Math.random()*1.45, h=4.0*s;
     dummy.position.set(x,h*.5-0.2,z);dummy.scale.setScalar(s);dummy.rotation.y=Math.random()*6.28;dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
-    for(let k=0;k<3;k++){
-      const y=(3.0+k*1.35)*s;
+    for(let k=0;k<5;k++){
+      const y=(2.65+k*1.02)*s;
       dummy.position.set(x,y,z);dummy.scale.setScalar(s);dummy.updateMatrix();crowns[k].setMatrixAt(i,dummy.matrix);
-      dummy.position.set(x,y+.9*s,z);dummy.scale.setScalar(s*.9);dummy.updateMatrix();caps[k].setMatrixAt(i,dummy.matrix);
+      dummy.position.set(x,y+.78*s,z);dummy.scale.setScalar(s*.92);dummy.updateMatrix();caps[k].setMatrixAt(i,dummy.matrix);
     }
   }
   trunks.castShadow=true;scene.add(trunks);

@@ -13,7 +13,7 @@ import { CARS } from './car/carData.js';
 import { audioManager } from './audio/AudioManager.js';
 
 function createSnow(scene) {
-  const count = 5200;
+  const count = 7600;
   const positions = new Float32Array(count * 3);
   const speeds = new Float32Array(count);
   for (let i = 0; i < count; i++) {
@@ -24,7 +24,7 @@ function createSnow(scene) {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const mat = new THREE.PointsMaterial({ color: 0xf3f8ff, size: .095, transparent: true, opacity: .78, depthWrite: false });
+  const mat = new THREE.PointsMaterial({ color: 0xf3f8ff, size: .115, transparent: true, opacity: .82, depthWrite: false });
   const flakes = new THREE.Points(geo, mat);
   scene.add(flakes);
   return (dt, target) => {

@@ -51,6 +51,26 @@ export function createTrack(scene) {
   roadTex.repeat.set(1,1); roadTex.colorSpace=THREE.SRGBColorSpace; roadTex.anisotropy=8;
   const roadMat=new THREE.MeshStandardMaterial({map:roadTex,bumpMap:roadTex,bumpScale:.075,color:0xb8c3c8,roughness:.91,metalness:.025});
   const road=new THREE.Mesh(geo,roadMat);road.receiveShadow=true;scene.add(road);
+
+  // Soft raised snow shoulders give the asphalt a natural transition into the valley.
+  const shoulderPositions=[], shoulderUvs=[], shoulderIndices=[];
+  for(let i=0;i<=samples;i++){
+    const t=i/samples, p=curve.getPointAt(t), tangent=curve.getTangentAt(t);
+    const side=new THREE.Vector3().crossVectors(tangent,new THREE.Vector3(0,1,0)).normalize();
+    for(const sign of [-1,1]){
+      const inner=p.clone().addScaledVector(side,sign*(halfWidth-.15));
+      const outer=p.clone().addScaledVector(side,sign*(halfWidth+2.7));
+      shoulderPositions.push(inner.x,.035,inner.z,outer.x,.025,outer.z);
+      shoulderUvs.push(0,t*65,1,t*65);
+      if(i<samples){const n=i*4+(sign===1?2:0);shoulderIndices.push(n,n+4,n+1,n+1,n+4,n+5);}
+    }
+  }
+  const shoulderGeo=new THREE.BufferGeometry();
+  shoulderGeo.setAttribute('position',new THREE.Float32BufferAttribute(shoulderPositions,3));
+  shoulderGeo.setAttribute('uv',new THREE.Float32BufferAttribute(shoulderUvs,2));
+  shoulderGeo.setIndex(shoulderIndices);shoulderGeo.computeVertexNormals();
+  const shoulderMat=new THREE.MeshStandardMaterial({color:0xd9e4e8,roughness:1,bumpMap:roadTex,bumpScale:.025});
+  const shoulders=new THREE.Mesh(shoulderGeo,shoulderMat);shoulders.receiveShadow=true;scene.add(shoulders);
   // Soft snow shoulders, not walls: the player can leave the road and explore.
   // Soft snow blends directly into the road edges; there are no barriers.
   return { trackCurve: curve };
