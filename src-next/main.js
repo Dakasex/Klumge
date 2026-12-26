@@ -1,0 +1,174 @@
+const canvas = document.getElementById("renderCanvas");
+const statusEl = document.getElementById("status");
+const speedEl = document.getElementById("speed");
+const loadingEl = document.getElementById("loading");
+const errorEl = document.getElementById("error");
+const B = window.BABYLON;
+
+function showError(error) {
+  console.error(error);
+  errorEl.style.display = "block";
+  errorEl.textContent = "KLUMGE NEXT: " + (error?.stack || error?.message || error);
+  statusEl.textContent = "Ошибка загрузки";
+}
+if (!B) showError("Babylon.js не загрузился. Проверь подключение к CDN.");
+
+async function boot() {
+  const engine = new B.Engine(canvas, true, {
+    preserveDrawingBuffer: false, stencil: true, antialias: true,
+    powerPreference: "high-performance", adaptToDeviceRatio: true
+  });
+  const scene = new B.Scene(engine);
+  scene.clearColor = new B.Color4(0.66, 0.77, 0.84, 1);
+  scene.fogMode = B.Scene.FOGMODE_EXP2;
+  scene.fogColor = new B.Color3(0.68, 0.78, 0.84);
+  scene.fogDensity = 0.0022;
+  scene.environmentTexture = B.CubeTexture.CreateFromPrefilteredData(
+    "https://assets.babylonjs.com/environments/environmentSpecular.env", scene
+  );
+  scene.imageProcessingConfiguration.toneMappingEnabled = true;
+  scene.imageProcessingConfiguration.toneMappingType = B.ImageProcessingConfiguration.TONEMAPPING_ACES;
+  scene.imageProcessingConfiguration.exposure = 1.05;
+  scene.imageProcessingConfiguration.contrast = 1.12;
+
+  const camera = new B.ArcRotateCamera("followCamera", Math.PI/2, 1.12, 12,
+    new B.Vector3(0, 1.2, 0), scene);
+  camera.lowerRadiusLimit = 6; camera.upperRadiusLimit = 22;
+  camera.lowerBetaLimit = 0.55; camera.upperBetaLimit = 1.42;
+  camera.wheelPrecision = 45; camera.panningSensibility = 0;
+  camera.attachControl(canvas, true);
+  camera.inputs.removeByType("ArcRotateCameraKeyboardMoveInput");
+
+  const hemi = new B.HemisphericLight("winterSky", new B.Vector3(0,1,0), scene);
+  hemi.intensity = 0.78; hemi.groundColor = new B.Color3(.26,.32,.37);
+  const sun = new B.DirectionalLight("winterSun", new B.Vector3(-.45,-1,.3), scene);
+  sun.position = new B.Vector3(100,160,-80); sun.intensity = 1.7;
+  const shadows = new B.ShadowGenerator(2048, sun);
+  shadows.useBlurExponentialShadowMap = true; shadows.blurKernel = 24;
+  shadows.setDarkness(.28);
+
+  const groundMat = new B.PBRMaterial("snow", scene);
+  groundMat.albedoColor = new B.Color3(.72,.79,.83);
+  groundMat.roughness = .96; groundMat.metallic = 0;
+  const ground = B.MeshBuilder.CreateGround("snowfield", {width:1800,height:1800,subdivisions:2}, scene);
+  ground.material = groundMat; ground.receiveShadows = true;
+
+  // A broad, gently winding road gives the first prototype a clear free-roam route.
+  const roadMat = new B.PBRMaterial("packedSnowRoad", scene);
+  roadMat.albedoColor = new B.Color3(.27,.34,.39); roadMat.roughness = .92;
+  const roadLeft = [], roadRight = [];
+  for (let i=0;i<=240;i++) {
+    const z = 360 - i*3;
+    const x = Math.sin(i*.027)*32 + Math.sin(i*.009)*18;
+    const nextZ = 360 - Math.min(i+1,240)*3;
+    const nextX = Math.sin(Math.min(i+1,240)*.027)*32 + Math.sin(Math.min(i+1,240)*.009)*18;
+    const dx = nextX-x, dz = nextZ-z, length = Math.hypot(dx,dz)||1;
+    const nx = -dz/length, nz = dx/length;
+    roadLeft.push(new B.Vector3(x+nx*8,.025,z+nz*8));
+    roadRight.push(new B.Vector3(x-nx*8,.025,z-nz*8));
+  }
+  const road = B.MeshBuilder.CreateRibbon("winterRoad", {pathArray:[roadLeft,roadRight],sideOrientation:B.Mesh.DOUBLESIDE}, scene);
+  road.material = roadMat; road.receiveShadows = true;
+
+  // Instanced low-cost spruce forest.
+  const trunkMat = new B.StandardMaterial("spruceBark", scene);
+  trunkMat.diffuseColor = new B.Color3(.19,.16,.13);
+  const leafMat = new B.PBRMaterial("spruceNeedles", scene);
+  leafMat.albedoColor = new B.Color3(.075,.16,.17); leafMat.roughness = .94;
+  const snowMat = new B.PBRMaterial("spruceSnow", scene);
+  snowMat.albedoColor = new B.Color3(.78,.86,.9); snowMat.roughness = 1;
+  const trunk = B.MeshBuilder.CreateCylinder("trunkSource",{height:3.2,diameter:.48},scene); trunk.material=trunkMat; trunk.isVisible=false;
+  const tiers = [];
+  for(let k=0;k<3;k++){
+    const m=B.MeshBuilder.CreateCylinder("spruceTier"+k,{height:5.4-k*.75,diameterTop:0,diameterBottom:4.7-k*.72,tessellation:7},scene);
+    m.material=leafMat; m.isVisible=false; tiers.push(m);
+  }
+  const snowCaps=[];
+  for(let k=0;k<2;k++){
+    const m=B.MeshBuilder.CreateCylinder("snowTier"+k,{height:1.3,diameterTop:0,diameterBottom:3.3-k*.8,tessellation:7},scene);
+    m.material=snowMat; m.isVisible=false; snowCaps.push(m);
+  }
+  const forest = [];
+  let seed=81273;
+  const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<460;i++){
+    const z=rand()*720-360;
+    const side=rand()<.5?-1:1;
+    const x=side*(15+rand()*105);
+    const scale=.72+rand()*1.25;
+    const root=new B.TransformNode("spruce"+i,scene);
+    root.position.set(x,0,z); root.scaling.setAll(scale);
+    const t=trunk.createInstance("trunk"+i); t.parent=root; t.isVisible=true;
+    for(let k=0;k<3;k++){const a=tiers[k].createInstance("leaf"+i+"_"+k);a.parent=root;a.position.y=1.5+k*1.25;a.isVisible=true;}
+    for(let k=0;k<2;k++){const a=snowCaps[k].createInstance("snowcap"+i+"_"+k);a.parent=root;a.position.y=3.0+k*1.45;a.scaling.set(.9, .34,.9);a.isVisible=true;}
+    forest.push(root);
+  }
+
+  // Snow particle field.
+  const snow = new B.ParticleSystem("fallingSnow", 6500, scene);
+  snow.particleTexture = new B.Texture("https://playground.babylonjs.com/textures/flare.png",scene);
+  snow.emitter = B.Vector3.Zero();
+  snow.minEmitBox = new B.Vector3(-85,8,-85); snow.maxEmitBox = new B.Vector3(85,55,85);
+  snow.color1 = new B.Color4(.92,.97,1,.8); snow.color2 = new B.Color4(.72,.84,.92,.6);
+  snow.minSize=.035; snow.maxSize=.11; snow.minLifeTime=5; snow.maxLifeTime=11;
+  snow.emitRate=780; snow.gravity=new B.Vector3(-.25,-2.8,0);
+  snow.direction1=new B.Vector3(-.2,-1,-.1); snow.direction2=new B.Vector3(.2,-1,.1);
+  snow.minEmitPower=.2; snow.maxEmitPower=.8; snow.start();
+
+  // Load the existing credited VAZ-2107 GLTF asset without replacing its source files.
+  statusEl.textContent = "Загрузка модели ВАЗ-2107…";
+  const imported = await B.SceneLoader.ImportMeshAsync("", "./model/", "vaz2107.gltf", scene);
+  const carRoot = new B.TransformNode("vaz2107Root",scene);
+  imported.meshes.forEach(mesh => { if(mesh.parent===null){mesh.parent=carRoot;} });
+  carRoot.rotation.y = Math.PI;
+  const bounds = carRoot.getHierarchyBoundingVectors(true);
+  const size = bounds.max.subtract(bounds.min);
+  const scale = 4.25 / Math.max(size.x,size.z);
+  carRoot.scaling.setAll(scale);
+  const scaledBounds = carRoot.getHierarchyBoundingVectors(true);
+  carRoot.position.y -= scaledBounds.min.y;
+  carRoot.position.z = 0;
+  carRoot.position.x = 0;
+  imported.meshes.forEach(mesh=>{if(mesh.getTotalVertices()>0){shadows.addShadowCaster(mesh,true);mesh.receiveShadows=true;}});
+  camera.lockedTarget = carRoot;
+
+  // Prototype driving controls. This is intentionally a first migration milestone,
+  // not the final suspension/tyre simulation; full vehicle physics is the next stage.
+  const keys = new Set();
+  window.addEventListener("keydown", e=>{keys.add(e.code); if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();});
+  window.addEventListener("keyup", e=>keys.delete(e.code));
+  window.addEventListener("blur",()=>keys.clear());
+  let speed=0, yaw=0, steer=0;
+  const clock = new B.Clock();
+  let elapsed=0;
+  engine.runRenderLoop(()=>{
+    const dt=Math.min(clock.getDelta(),.05); elapsed+=dt;
+    const throttle=keys.has("KeyW")||keys.has("ArrowUp");
+    const brake=keys.has("KeyS")||keys.has("ArrowDown");
+    const left=keys.has("KeyA")||keys.has("ArrowLeft");
+    const right=keys.has("KeyD")||keys.has("ArrowRight");
+    if(keys.has("KeyR")){speed=0;yaw=0;carRoot.position.set(0,0,0);carRoot.rotation.y=Math.PI;}
+    const targetSteer=(left?1:0)-(right?1:0);
+    steer += (targetSteer-steer)*(1-Math.exp(-7*dt));
+    speed += (throttle?10:0)*dt;
+    speed -= (brake?18:0)*dt;
+    const resistance = (throttle || brake) ? 0.34 : 1.25;
+    speed *= Math.exp(-resistance*dt);
+    speed = B.Scalar.Clamp(speed,-7,34);
+    yaw += steer * Math.min(Math.abs(speed)/7,1) * Math.sign(speed||1) * 0.72 * dt;
+    carRoot.rotation.y = Math.PI + yaw;
+    const heading = new B.Vector3(Math.sin(yaw),0,-Math.cos(yaw));
+    carRoot.position.addInPlace(heading.scale(speed*dt));
+    carRoot.position.y = 0;
+    camera.lockedTarget = carRoot;
+    camera.alpha = B.Scalar.Lerp(camera.alpha, Math.PI/2+yaw, 1-Math.exp(-3.2*dt));
+    snow.emitter.copyFrom(carRoot.position);
+    for(const tree of forest){if(Math.abs(tree.position.z-carRoot.position.z)>430){tree.position.z=carRoot.position.z+(tree.position.z>carRoot.position.z?-720:720);}}
+    speedEl.innerHTML = Math.round(Math.abs(speed)*3.6)+" <small>КМ/Ч</small>";
+    if(elapsed>1) statusEl.textContent = "Babylon.js · ВАЗ-2107 загружена · свободное движение";
+    scene.render();
+  });
+  window.addEventListener("resize",()=>engine.resize());
+  loadingEl.style.display="none";
+}
+boot().catch(showError);

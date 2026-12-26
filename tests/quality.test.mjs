@@ -12,7 +12,8 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entr
 });
 
 test('all JavaScript modules parse as ES modules', () => {
-  const files = walk(path.join(root, 'src')).filter((file) => file.endsWith('.js'));
+  const files = [...walk(path.join(root, 'src')), ...walk(path.join(root, 'src-next'))]
+    .filter((file) => file.endsWith('.js'));
   assert.ok(files.length > 0, 'src must contain JavaScript modules');
   for (const file of files) {
     const source = fs.readFileSync(file, 'utf8');
@@ -67,6 +68,9 @@ test('the browser entry point loads the game and declares its module imports', (
   assert.match(html, /"three"/);
   assert.match(html, /src="\.\/src\/main\.js"/);
   assert.match(html, /id="webgl-canvas"/);
+  const nextHtml = fs.readFileSync(path.join(root, 'next.html'), 'utf8');
+  assert.match(nextHtml, /babylonjs\.com\/babylon\.js/);
+  assert.match(nextHtml, /src-next\/main\.js/);
 });
 
 test('high-end winter renderer profile is enabled without unbounded shadow settings', () => {
