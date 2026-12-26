@@ -359,7 +359,11 @@ async function boot() {
   pipeline.bloomWeight=.28;pipeline.bloomKernel=48;
   pipeline.imageProcessingEnabled=true;
   const roadCenterX=()=>0;
-
+  // Freeze static downtown geometry and exclude it from pointer/ray picking; road and ground stay ray-queryable for suspension.
+  scene.skipPointerMovePicking=true;
+  for(const mesh of scene.meshes){
+    if(mesh!==ground&&mesh!==road){mesh.isPickable=false;mesh.freezeWorldMatrix();}
+  }
 
   // Player vehicle: a detailed procedural M5-inspired sports sedan.
   const m5Root = new B.TransformNode("m5SportsSedan", scene);
