@@ -28,7 +28,28 @@ export function createTrack(scene) {
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
   geo.setIndex(indices);geo.computeVertexNormals();
-  const roadMat=new THREE.MeshStandardMaterial({color:0x78858b,roughness:.98,metalness:.01});
+  const roadCanvas=document.createElement('canvas');
+  roadCanvas.width=1024; roadCanvas.height=1024;
+  const roadCtx=roadCanvas.getContext('2d');
+  roadCtx.fillStyle='#414b52'; roadCtx.fillRect(0,0,1024,1024);
+  // Fine granular asphalt and windblown snow grains.
+  for(let i=0;i<180000;i++){
+    const v=45+Math.random()*95;
+    roadCtx.fillStyle='rgba('+v+','+(v+8)+','+(v+13)+','+(0.08+Math.random()*.22)+')';
+    roadCtx.fillRect(Math.random()*1024,Math.random()*1024,1+Math.random()*3,1+Math.random()*3);
+  }
+  // Two compressed tire lanes, with softer snowy shoulders.
+  for(const x of [335,690]){
+    const grad=roadCtx.createLinearGradient(x-72,0,x+72,0);
+    grad.addColorStop(0,'rgba(20,29,34,0)');
+    grad.addColorStop(.5,'rgba(16,25,30,.38)');
+    grad.addColorStop(1,'rgba(20,29,34,0)');
+    roadCtx.fillStyle=grad; roadCtx.fillRect(x-72,0,144,1024);
+  }
+  const roadTex=new THREE.CanvasTexture(roadCanvas);
+  roadTex.wrapS=roadTex.wrapT=THREE.RepeatWrapping;
+  roadTex.repeat.set(1,1); roadTex.colorSpace=THREE.SRGBColorSpace; roadTex.anisotropy=8;
+  const roadMat=new THREE.MeshStandardMaterial({map:roadTex,bumpMap:roadTex,bumpScale:.075,color:0xb8c3c8,roughness:.91,metalness:.025});
   const road=new THREE.Mesh(geo,roadMat);road.receiveShadow=true;scene.add(road);
   // Soft snow shoulders, not walls: the player can leave the road and explore.
   // Soft snow blends directly into the road edges; there are no barriers.
