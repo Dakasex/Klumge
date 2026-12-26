@@ -334,9 +334,10 @@ export class PhysicsManager {
   }
 
   update(deltaTime) {
-    // Step physics world with fixed 60fps step
-    const timeStep = 1 / 60;
-    const clampedDt = Math.min(deltaTime, 0.1);
-    this.world.step(timeStep, clampedDt, 3);
+    // Match the vehicle model's 120 Hz fixed simulation. The caller may still
+    // provide a larger frame delta; Cannon catches up with bounded substeps.
+    const timeStep = 1 / 120;
+    const clampedDt = Math.min(Math.max(deltaTime || 0, 0), 0.1);
+    if (clampedDt > 0) this.world.step(timeStep, clampedDt, 8);
   }
 }
