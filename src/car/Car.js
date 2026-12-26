@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export function createCarMesh(config = {}) {
   const carGroup = new THREE.Group();
@@ -221,6 +222,40 @@ export function createCarMesh(config = {}) {
   const rrWheel = createWheelMesh();
   rrWheel.position.set(-wheelX, wheelY, rearZ);
   carGroup.add(rrWheel);
+
+  // Load the actual VAZ-2107 asset; keep the procedural mesh as a network/error fallback.
+  const vazLoader = new GLTFLoader();
+  vazLoader.load(new URL('../../model/vaz2107.gltf', import.meta.url).href, (gltf) => {
+    const model = gltf.scene;
+    model.rotation.y = Math.PI;
+    const initialBox = new THREE.Box3().setFromObject(model);
+    const initialSize = initialBox.getSize(new THREE.Vector3());
+    const targetLength = 4.25;
+    const scale = targetLength / Math.max(initialSize.x, initialSize.z);
+    model.scale.setScalar(scale);
+    const bounds = new THREE.Box3().setFromObject(model);
+    const center = bounds.getCenter(new THREE.Vector3());
+    model.position.x -= center.x;
+    model.position.z -= center.z;
+    model.position.y -= bounds.min.y;
+    model.traverse((node) => {
+      if (node.isMesh) {
+        node.castShadow = true;
+        node.receiveShadow = true;
+        if (node.material) {
+          const mats = Array.isArray(node.material) ? node.material : [node.material];
+          for (const material of mats) {
+            material.envMapIntensity = 1.15;
+            if ('roughness' in material) material.roughness = Math.min(material.roughness ?? .6, .48);
+          }
+        }
+      }
+    });
+    for (const child of carGroup.children) child.visible = false;
+    carGroup.add(model);
+  }, undefined, (error) => {
+    console.warn('VAZ model unavailable; using procedural fallback.', error);
+  });
 
   return {
     mesh: carGroup,
