@@ -166,6 +166,20 @@ async function boot() {
     fm.roughness=.76;fm.metallic=.12;
     facadeAtlases.push(fm);
   }
+  const signMats=[];
+  const signWords=["PALM HOTEL","OCEAN DRIVE","NIGHT CLUB","MOTEL LUX","24 HOURS","MIAMI BAR","CITY TAXI","BLUE NOTE"];
+  for(let i=0;i<4;i++){
+    const signTex=new B.DynamicTexture("neon sign lettering "+i,{width:512,height:128},scene,false);
+    const c=signTex.getContext();
+    c.fillStyle="#07111f";c.fillRect(0,0,512,128);
+    c.strokeStyle=i%2?"#18cfff":"#ff2587";c.lineWidth=7;c.strokeRect(7,7,498,114);
+    c.shadowBlur=22;c.shadowColor=i%2?"#18cfff":"#ff2587";
+    c.fillStyle=i%2?"#b9f4ff":"#ffd4e7";c.font="bold 44px Arial";c.textAlign="center";c.textBaseline="middle";
+    c.fillText(signWords[i*2],256,65);signTex.update(false);
+    const sm=new B.PBRMaterial("neon sign face "+i,scene);
+    sm.albedoTexture=signTex;sm.emissiveTexture=signTex;sm.emissiveColor=new B.Color3(.75,.75,.85);
+    sm.roughness=.28;signMats.push(sm);
+  }
   const shopGlass=mat("shopfront smoked glass",new B.Color3(.018,.055,.075),.14,.55);
   const metalTrim=mat("architectural brushed metal",new B.Color3(.22,.28,.34),.34,.82);
   const awningMats=[neonPink,neonCyan,neonGold];
@@ -182,6 +196,7 @@ async function boot() {
       const base=makeBox("downtown tower "+buildingIndex,width,height,depth,x,height/2,z,buildingMats[buildingIndex%buildingMats.length]);
       base.receiveShadows=true;
       facadePlane("rain streak facade "+buildingIndex,width*.96,height*.94,x,height*.51,z-depth/2-.09,facadeAtlases[buildingIndex%4],Math.PI);
+      facadePlane("side return facade "+buildingIndex,depth*.96,height*.94,x-side*width/2-.1,height*.51,z,facadeAtlases[(buildingIndex+1)%4],side>0?Math.PI/2:-Math.PI/2);
       // Cornice, parapet and vertical metal fins.
       makeBox("roof cornice",width+1,.65,depth+1,x,height+.15,z,metalTrim);
       makeBox("roof parapet",width,.9,.42,x,height+.72,z-depth/2,buildingMats[(buildingIndex+1)%4]);
@@ -215,6 +230,7 @@ async function boot() {
       if(row%3===0){
         makeBox("vertical neon sign",1.15,9,.35,x+width*.48,height*.48,z-depth/2-.55,signMat);
         makeBox("neon sign backing",1.5,10,.22,x+width*.48,height*.48,z-depth/2-.42,glassDark);
+        facadePlane("lettered vertical sign",width*.56,3.2,x,height*.38,z-depth/2-.61,signMats[buildingIndex%4],Math.PI);
       }
       buildingIndex++;
     }
