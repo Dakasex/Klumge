@@ -31,7 +31,7 @@ async function boot() {
   scene.imageProcessingConfiguration.exposure = 1.05;
   scene.imageProcessingConfiguration.contrast = 1.12;
 
-  const camera = new B.ArcRotateCamera("followCamera", -Math.PI/2, 1.12, 12,
+  const camera = new B.ArcRotateCamera("followCamera", Math.PI/2, 1.12, 12,
     new B.Vector3(0, 1.2, 0), scene);
   camera.lowerRadiusLimit = 6; camera.upperRadiusLimit = 22;
   camera.lowerBetaLimit = 0.55; camera.upperBetaLimit = 1.42;
@@ -56,13 +56,18 @@ async function boot() {
   // A broad, gently winding road gives the first prototype a clear free-roam route.
   const roadMat = new B.PBRMaterial("packedSnowRoad", scene);
   roadMat.albedoColor = new B.Color3(.27,.34,.39); roadMat.roughness = .92;
-  const roadPoints = [];
+  const roadLeft = [], roadRight = [];
   for (let i=0;i<=240;i++) {
     const z = 360 - i*3;
     const x = Math.sin(i*.027)*32 + Math.sin(i*.009)*18;
-    roadPoints.push(new B.Vector3(x,.025,z));
+    const nextZ = 360 - Math.min(i+1,240)*3;
+    const nextX = Math.sin(Math.min(i+1,240)*.027)*32 + Math.sin(Math.min(i+1,240)*.009)*18;
+    const dx = nextX-x, dz = nextZ-z, length = Math.hypot(dx,dz)||1;
+    const nx = -dz/length, nz = dx/length;
+    roadLeft.push(new B.Vector3(x+nx*8,.025,z+nz*8));
+    roadRight.push(new B.Vector3(x-nx*8,.025,z-nz*8));
   }
-  const road = B.MeshBuilder.CreateTube("winterRoad", {path:roadPoints,radius:8,tessellation:12,cap:B.Mesh.CAP_ALL}, scene);
+  const road = B.MeshBuilder.CreateRibbon("winterRoad", {pathArray:[roadLeft,roadRight],sideOrientation:B.Mesh.DOUBLESIDE}, scene);
   road.material = roadMat; road.receiveShadows = true;
 
   // Instanced low-cost spruce forest.
@@ -134,8 +139,6 @@ async function boot() {
   window.addEventListener("keyup", e=>keys.delete(e.code));
   window.addEventListener("blur",()=>keys.clear());
   let speed=0, yaw=0, steer=0;
-  const forward = new B.Vector3(0,0,-1);
-  const tmp = new B.Vector3();
   const clock = new B.Clock();
   let elapsed=0;
   engine.runRenderLoop(()=>{
@@ -149,7 +152,8 @@ async function boot() {
     steer += (targetSteer-steer)*(1-Math.exp(-7*dt));
     speed += (throttle?10:0)*dt;
     speed -= (brake?18:0)*dt;
-    speed *= Math.exp(-(throttle||brake?.34:1.25)*dt);
+    const resistance = (throttle || brake) ? 0.34 : 1.25;
+    speed *= Math.exp(-resistance*dt);
     speed = B.Scalar.Clamp(speed,-7,34);
     yaw += steer * Math.min(Math.abs(speed)/7,1) * Math.sign(speed||1) * 0.72 * dt;
     carRoot.rotation.y = Math.PI + yaw;
@@ -157,7 +161,7 @@ async function boot() {
     carRoot.position.addInPlace(heading.scale(speed*dt));
     carRoot.position.y = 0;
     camera.lockedTarget = carRoot;
-    camera.alpha = B.Scalar.Lerp(camera.alpha, -Math.PI/2-yaw, 1-Math.exp(-3.2*dt));
+    camera.alpha = B.Scalar.Lerp(camera.alpha, Math.PI/2+yaw, 1-Math.exp(-3.2*dt));
     snow.emitter.copyFrom(carRoot.position);
     for(const tree of forest){if(Math.abs(tree.position.z-carRoot.position.z)>430){tree.position.z=carRoot.position.z+(tree.position.z>carRoot.position.z?-720:720);}}
     speedEl.innerHTML = Math.round(Math.abs(speed)*3.6)+" <small>КМ/Ч</small>";
