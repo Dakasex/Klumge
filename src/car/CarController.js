@@ -119,7 +119,7 @@ export class CarController {
       const localLateral=-sn*this._velocityAtPoint.dot(forward)+cs*this._velocityAtPoint.dot(right);
       const slipAngle=Math.atan2(localLateral,Math.max(Math.abs(localForward),2));
       const load=baseLoads[i];
-      const grip=this.peakGrip*(handbrake&&!wheel.front?.48:1);
+      const grip=this.peakGrip*((handbrake && !wheel.front) ? 0.48 : 1);
       const maxForce=grip*load;
       let fx=wheel.front?0:engineForce/2;
       if(brakeTotal>0)fx-=Math.sign(localForward||1)*brakeTotal*.25;
