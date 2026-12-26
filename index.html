@@ -6,12 +6,18 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071321;color:#fff;font-family:Arial,sans-serif;touch-action:none}canvas{display:block}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:2}.brand{position:absolute;top:14px;left:14px;font-size:12px;letter-spacing:3px}.speed{position:absolute;right:14px;top:12px;text-align:right;color:#cde2f5;font-size:12px}.speed b{display:block;color:white;font-size:28px;font-weight:400}
 #mobile{position:fixed;z-index:5;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;padding:0 12px;pointer-events:auto}.group{display:flex;gap:8px}.group.actions{flex-direction:column}
+#steering-wheel{width:clamp(112px,28vw,154px);height:clamp(112px,28vw,154px);border:9px solid #d5e0e8;border-radius:50%;background:radial-gradient(circle at center,#24394a 0 13%,#0b1722 14% 25%,transparent 26%),linear-gradient(90deg,transparent 47%,#d5e0e8 48% 52%,transparent 53%);box-shadow:0 3px 14px #000a,inset 0 0 0 4px #526575;position:relative;touch-action:none;user-select:none;transform:rotate(0deg);flex:none}
+#steering-wheel:before,#steering-wheel:after{content:"";position:absolute;background:#d5e0e8;border-radius:5px}
+#steering-wheel:before{width:9px;height:44%;left:calc(50% - 4.5px);top:0}
+#steering-wheel:after{height:9px;width:44%;left:0;top:calc(50% - 4.5px)}
+#steering-wheel span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:#a9bac7;border:3px solid #263d50}
+#steer-label{font:9px monospace;letter-spacing:1px;text-align:center;color:#dceaf5;margin-top:5px}
 button{color:white;background:#122b43dd;border:1px solid #9dbbd088;border-radius:12px;font-size:23px;min-width:58px;min-height:60px;padding:12px;touch-action:none;user-select:none;-webkit-user-select:none}.actions button{font-size:10px;letter-spacing:1px;min-width:76px;min-height:42px}#telemetry{position:absolute;left:14px;top:44px;color:#d6e5f1;font:10px monospace;line-height:1.7;letter-spacing:1px}#timer{position:absolute;left:14px;top:108px;font:12px monospace;color:#fff}#hint{position:absolute;bottom:118px;left:50%;transform:translateX(-50%);font:10px monospace;color:#dceaf5;white-space:nowrap;text-shadow:0 1px 5px #000}
 #overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(#07111dcc,#07111df2);text-align:center;padding:24px}#overlay h1{font-size:clamp(34px,9vw,64px);font-weight:300;letter-spacing:5px;margin:12px 0}#overlay p{font-size:12px;line-height:1.8;color:#c5d8e8}#start{font-size:14px;letter-spacing:2px;min-height:52px;padding:14px 28px;background:#d9ecfa;color:#081522;border:0;border-radius:8px}
 #error{display:none;position:fixed;z-index:20;top:25%;left:8%;right:8%;padding:18px;background:#321b22;color:white;border:1px solid #d88}
 </style></head><body>
 <div id="hud"><div class="brand">KLUMGE RALLY · VAZ 2107</div><div id="telemetry">RWD · SNOW / ICE<br>ABS: OFF · TCS: OFF<br>GEAR: <span id="gear">N</span></div><div id="timer">TIME 00:00.0</div><div class="speed"><b id="speed">000</b> KM/H</div><div id="hint">SPACE — РУЧНИК · C — КАМЕРА</div></div>
-<div id="mobile"><div class="group"><button data-key="left">←</button><button data-key="right">→</button></div><div class="group actions"><button id="camera">КАМЕРА</button><button id="reset">СБРОС</button><button data-key="handbrake">РУЧНИК</button></div><div class="group"><button data-key="brake">↓</button><button data-key="gas">↑</button></div></div>
+<div id="mobile"><div class="group" style="flex-direction:column;align-items:center;gap:4px"><div id="steering-wheel" aria-label="Руль управления"><span></span></div><div id="steer-label">РУЛЬ</div></div><div class="group actions"><button id="camera">КАМЕРА</button><button id="reset">СБРОС</button><button data-key="handbrake">РУЧНИК</button></div><div class="group"><button data-key="brake">↓</button><button data-key="gas">↑</button></div></div>
 <div id="overlay"><div><div style="letter-spacing:4px;color:#b9d8f0">СВОБОДНЫЙ ЗАСНЕЖЕННЫЙ ГОРОД</div><h1>WINTER DRIVE 3D</h1><p>СВОБОДНОЕ 3D-ВОЖДЕНИЕ НА ВАЗ-2107<br>← → ПОВОРОТ · ↑ ГАЗ · ↓ ТОРМОЗ · SPACE РУЧНИК<br><span style="font-size:10px;opacity:.7">Модель: Arkady Gribachev · CC BY 4.0</span></p><button id="start">ПОЕХАЛИ</button></div></div><div id="error"></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/0.128.0/three.min.js'"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/0.128.0/examples/js/loaders/GLTFLoader.js'"></script>
@@ -207,12 +213,24 @@ function emitSnowSpray(intensity){
 }
 const snow=new THREE.Group();scene.add(snow);const flakes=[];for(let i=0;i<280;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.035,5,5),new THREE.MeshBasicMaterial({color:0xffffff}));f.position.set((Math.random()-.5)*50,Math.random()*18,-Math.random()*130);snow.add(f);flakes.push(f)}
 const keys={left:false,right:false,gas:false,brake:false,handbrake:false};let speed=0,steer=0,started=false,mode=0;let raceStart=0,elapsed=0;let audioCtx=null,engineOsc=null,engineGain=null;const skidMarks=[];const skidMat=new THREE.MeshBasicMaterial({color:0x303943,transparent:true,opacity:.42,depthWrite:false});const skidGroup=new THREE.Group();scene.add(skidGroup);let lastSkid=0;
-let vx=0,vz=0,yawRate=0,bodyRoll=0,bodyPitch=0;let gearIndex=1,engineRPM=900,shiftTimer=0;const gearRatios=[0,3.42,2.14,1.48,1.12,.86];
+let vx=0,vz=0,yawRate=0,bodyRoll=0,bodyPitch=0,wheelSteer=0;let gearIndex=1,engineRPM=900,shiftTimer=0;const gearRatios=[0,3.42,2.14,1.48,1.12,.86];
 const collisionMeshes=[];
 scene.traverse(o=>{if(o.isMesh && o!==ground && !car.getObjectById(o.id) && o.geometry && o.geometry.type==='BoxGeometry')collisionMeshes.push(o)});
 function onIceGrip(x,z){const mainRoad=(Math.abs(x)<9&&Math.abs(z)<150)||(Math.abs(z)<9&&Math.abs(x)<150)||(Math.abs(z+68)<7.5&&Math.abs(x)<75)||(Math.abs(z-68)<7.5&&Math.abs(x)<75)||(Math.abs(x+68)<7.5&&Math.abs(z)<75)||(Math.abs(x-68)<7.5&&Math.abs(z)<75);return mainRoad ? .88 : .62}
 function reset(){speed=0;vx=0;vz=0;yawRate=0;steer=0;bodyRoll=0;bodyPitch=0;gearIndex=1;engineRPM=900;shiftTimer=0;car.position.set(0,0,28);car.rotation.set(0,0,0)}
 function setKey(k,v){keys[k]=v}
+const steeringWheel=document.getElementById('steering-wheel');
+let wheelPointer=null;
+function updateWheel(e){
+ const r=steeringWheel.getBoundingClientRect();
+ wheelSteer=THREE.MathUtils.clamp((e.clientX-(r.left+r.width/2))/(r.width*.42),-1,1);
+ steeringWheel.style.transform='rotate('+(-wheelSteer*115)+'deg)';
+}
+steeringWheel.addEventListener('pointerdown',e=>{wheelPointer=e.pointerId;steeringWheel.setPointerCapture(e.pointerId);updateWheel(e);e.preventDefault()});
+steeringWheel.addEventListener('pointermove',e=>{if(e.pointerId===wheelPointer)updateWheel(e)});
+function releaseWheel(e){if(e.pointerId!==wheelPointer)return;wheelPointer=null;wheelSteer=0;steeringWheel.style.transform='rotate(0deg)'}
+steeringWheel.addEventListener('pointerup',releaseWheel);
+steeringWheel.addEventListener('pointercancel',releaseWheel);
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const on=e=>{if(e.cancelable)e.preventDefault();setKey(k,true)};const off=e=>{if(e&&e.cancelable)e.preventDefault();setKey(k,false)};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>b.addEventListener(ev,off));b.addEventListener('touchstart',on,{passive:false});['touchend','touchcancel'].forEach(ev=>b.addEventListener(ev,off,{passive:false}))});
 document.getElementById('start').addEventListener('click',()=>{started=true;raceStart=performance.now();document.getElementById('overlay').style.display='none';startEngineAudio()});
 document.getElementById('camera').addEventListener('click',()=>mode=(mode+1)%3);document.getElementById('reset').addEventListener('click',()=>{reset();raceStart=performance.now();elapsed=0;skidGroup.clear();skidMarks.length=0});
@@ -231,7 +249,7 @@ function animate(){
   let lateral=vx*right.x+vz*right.z;
   const throttle=keys.gas?1:0,braking=keys.brake?1:0,handbrake=keys.handbrake?1:0;
   // RWD rally drivetrain: torque curve, five ratios, automatic shifts and axle-specific grip.
-  const turn=(keys.left?-1:0)+(keys.right?1:0);
+  const turn=THREE.MathUtils.clamp((keys.left?-1:0)+(keys.right?1:0)+wheelSteer,-1,1);
   steer=THREE.MathUtils.damp(steer,turn,4.8,dt);
   const absU=Math.abs(longitudinal);
   if(shiftTimer>0)shiftTimer=Math.max(0,shiftTimer-dt);
