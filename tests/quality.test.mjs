@@ -133,6 +133,8 @@ test('KLUMGE NEXT city uses detailed facade atlases, street props and wet-road r
   assert.match(next, /window emissive atlas/);
   assert.match(next, /rooftop HVAC/);
   assert.match(next, /storefront glazing/);
+  assert.match(next, /neon sign lettering/);
+  assert.match(next, /side return facade/);
   assert.match(next, /traffic signal housing/);
   assert.match(next, /storm drain/);
   assert.match(next, /wet asphalt microtexture/);
@@ -148,6 +150,8 @@ test('KLUMGE NEXT M5 includes cabin and performance details', () => {
   assert.match(next, /M5 ventilated brake disc/);
   assert.match(next, /M5 forged alloy spoke/);
   assert.match(next, /M5 wheel arch trim/);
+  assert.match(next, /M5 LED headlight beam/);
+  assert.match(next, /m5Root\.rotation\.y = 0/);
 });
 
 test('KLUMGE NEXT includes reactive local AI traffic', () => {
