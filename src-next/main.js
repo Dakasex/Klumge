@@ -180,6 +180,7 @@ async function boot() {
     part("M5 tail light",.5,.14,.12,x,.94,2.34,rearLamp);
     part("M5 mirror",.22,.13,.27,x*1.35,1.48,-.48,paint);
   }
+  const m5RollingParts=[];
   for(const x of [-1,1]) for(const z of [-1.48,1.48]){
     const tire=B.MeshBuilder.CreateCylinder("M5 performance tire",{height:.28,diameter:1.02,tessellation:32},scene);
     tire.parent=m5Root; tire.rotation.z=Math.PI/2; tire.position.set(x,.52,z); tire.material=rubber;
@@ -187,6 +188,7 @@ async function boot() {
     rim.parent=m5Root; rim.rotation.z=Math.PI/2; rim.position.set(x*1.015,.52,z); rim.material=chrome;
     const hub=B.MeshBuilder.CreateCylinder("M5 wheel hub",{height:.31,diameter:.18,tessellation:16},scene);
     hub.parent=m5Root; hub.rotation.z=Math.PI/2; hub.position.set(x*1.02,.52,z); hub.material=glass;
+    m5RollingParts.push(tire,rim,hub);
   }
   m5Root.position.set(0,0,0);
   m5Root.rotation.y = Math.PI;
@@ -230,7 +232,7 @@ async function boot() {
     }
     const startZ=270-index*82,lane=index%2===0?-3.2:3.2;
     root.position.set(roadCenterX(startZ)+lane,0,startZ);
-    return {root,z:startZ,lane,speed:10.5+(index%4)*1.6,targetSpeed:10.5+(index%4)*1.6,index};
+    return {root,z:startZ,lane,speed:10.5+(index%4)*1.6,targetSpeed:10.5+(index%4)*1.6,index,collisionCooldown:0};
   }
   for(let i=0;i<6;i++)trafficCars.push(makeTrafficCar(i));
   function updateTrafficAI(dt){
@@ -343,6 +345,21 @@ async function boot() {
     yaw+=yawRate*dt;
     const velocity=forward.scale(speed).add(side.scale(lateralSpeed));
     activeCar.position.addInPlace(velocity.scale(dt));
+    // Low-speed contact response against traffic: absorb speed and deflect the player car.
+    for(const npc of trafficCars){
+      npc.collisionCooldown=Math.max(0,npc.collisionCooldown-dt);
+      const dx=activeCar.position.x-npc.root.position.x;
+      const dz=activeCar.position.z-npc.z;
+      if(npc.collisionCooldown===0&&Math.abs(dx)<2.05&&Math.abs(dz)<3.15){
+        const impact=B.Scalar.Clamp(Math.abs(speed-npc.speed*.25),2,22);
+        speed*=.48;
+        lateralSpeed+=Math.sign(dx||((npc.index%2)?1:-1))*impact*.22;
+        yawRate+=Math.sign(dx||1)*impact*.012;
+        activeCar.position.x+=Math.sign(dx||1)*.38;
+        npc.speed=Math.max(2,npc.speed-impact*.12);
+        npc.collisionCooldown=.8;
+      }
+    }
     // Four suspension ray samples drive spring/damper heave and visual pitch/roll.
     const compression=sampleSuspension();
     const targetHeave=B.Scalar.Clamp(compression,-.12,.18);
@@ -358,6 +375,10 @@ async function boot() {
     camera.alpha=B.Scalar.Lerp(camera.alpha,Math.PI/2+yaw,1-Math.exp(-3.2*dt));
     snow.emitter.copyFrom(activeCar.position);
     for(const tree of forest){if(Math.abs(tree.position.z-activeCar.position.z)>430){tree.position.z=activeCar.position.z+(tree.position.z>activeCar.position.z?-720:720);}}
+    const wheelSpin=speed*dt/.51;
+    for(const part of m5RollingParts)part.rotation.x+=wheelSpin;
+    rearLamp.emissiveColor.set(.8,brake?.12:.018,brake?.008:.012);
+    trafficTail.emissiveColor.set(.8,brake?.11:.025,brake?.006:.012);
     speedEl.innerHTML=Math.round(Math.abs(speed)*3.6)+" <small>КМ/Ч</small>";
     if(elapsed>1)statusEl.textContent="KLUMGE NEXT · динамика шин и подвески · ИИ-трафик";
     scene.render();
