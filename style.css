@@ -1082,3 +1082,12 @@ html, body {
 #mobile-controls{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
 
 .menu-active #mobile-controls{display:none!important}
+
+
+/* KLUMGE — quiet winter free-roam HUD */
+#info-overlay{background:linear-gradient(135deg,rgba(10,24,34,.74),rgba(22,43,56,.46));border:1px solid rgba(220,239,247,.22);box-shadow:0 12px 40px #07131c55;backdrop-filter:blur(14px);border-radius:14px}
+#info-overlay .badge{color:#d8eaf1;letter-spacing:2px}
+#info-overlay h1{font-family:Inter,sans-serif;font-weight:600;letter-spacing:.04em}
+#info-overlay p{color:#d1e0e7}
+#camera-mode-hint{font:600 10px Inter,sans-serif;letter-spacing:2px;color:#b9d1dc;margin-top:8px}
+#free-roam-speed{font:500 22px Inter,sans-serif;letter-spacing:.04em;color:#edf7fa;margin-top:12px;text-shadow:0 2px 12px #0008}
