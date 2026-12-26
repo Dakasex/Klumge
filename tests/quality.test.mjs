@@ -147,6 +147,14 @@ test('KLUMGE NEXT city uses detailed facade atlases, street props and wet-road r
   assert.match(next, /rain\.emitter\.copyFrom\(activeCar\.position\)/);
 });
 
+test('KLUMGE NEXT vehicle faces forward and chase camera stays behind it', () => {
+  const next = fs.readFileSync(path.join(root, 'src-next/main.js'), 'utf8');
+  assert.match(next, /new B\.ArcRotateCamera\("followCamera", Math\.PI\/2/);
+  assert.match(next, /activeCar\.rotation\.set\(bodyPitch,yaw,bodyRoll\)/);
+  assert.match(next, /camera\.alpha=B\.Scalar\.Lerp\(camera\.alpha,Math\.PI\/2\+yaw/);
+  assert.match(next, /activeCar\.rotation\.set\(0,0,0\);camera\.alpha=Math\.PI\/2/);
+});
+
 test('KLUMGE NEXT M5 includes cabin and performance details', () => {
   const next = fs.readFileSync(path.join(root, 'src-next/main.js'), 'utf8');
   assert.match(next, /M5 sport seat/);
