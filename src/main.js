@@ -88,11 +88,11 @@ function startRace(selectedCar) {
 
   // 6. Create AI Opponent 1: "Viper GT" (Emerald Green, Grid Row 2 Left X=-3.5, Z=12)
   const ai1Config = {
-    name: 'Viper GT',
-    colorNum: 0x10b981,
-    colorHex: '#10b981',
+    name: 'VAZ 2107 Rally #02',
+    colorNum: 0x9ca3af,
+    colorHex: '#9ca3af',
     accentColorNum: 0x0f172a,
-    maxSpeed: 42.0, // ~151 km/h
+    maxSpeed: 35.0, // snow rally pace
     maxEngineForce: 24000,
     laneOffset: -2.5, // Inside left racing line
     cornerSpeedMin: 26.0
@@ -108,11 +108,11 @@ function startRace(selectedCar) {
 
   // 7. Create AI Opponent 2: "Phantom RS" (Cyber Purple, Grid Row 3 Right X=3.5, Z=24)
   const ai2Config = {
-    name: 'Phantom RS',
-    colorNum: 0x8b5cf6,
-    colorHex: '#8b5cf6',
+    name: 'VAZ 2107 Rally #03',
+    colorNum: 0x263c59,
+    colorHex: '#263c59',
     accentColorNum: 0x18181b,
-    maxSpeed: 46.0, // ~165 km/h
+    maxSpeed: 37.0, // snow rally pace
     maxEngineForce: 23000,
     laneOffset: 2.5, // Outside right racing line
     cornerSpeedMin: 25.0
@@ -182,6 +182,9 @@ function startRace(selectedCar) {
     const now = performance.now();
     const deltaTime = Math.min((now - previousTime) / 1000, 0.1);
     previousTime = now;
+
+    // Touch steering wheel self-centering and multi-touch pedals
+    inputController.update(deltaTime);
 
     // Step physics simulation
     physicsManager.update(deltaTime);
