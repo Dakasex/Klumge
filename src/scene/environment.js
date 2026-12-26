@@ -19,7 +19,7 @@ export function setupEnvironment(scene) {
   const pos=groundGeo.attributes.position;
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i),z=pos.getZ(i);
-    const hills=(Math.sin(x*.009+Math.cos(z*.007))*Math.cos(z*.012)*5+Math.sin((x+z)*.003)*14);
+    const hills=(Math.sin(x*.009+Math.cos(z*.007))*Math.cos(z*.012)*.35+Math.sin((x+z)*.003)*.45);
     pos.setY(i,hills);
   }
   groundGeo.computeVertexNormals();
