@@ -26,16 +26,16 @@ button{color:white;background:#122b43dd;border:1px solid #9dbbd088;border-radius
 const err=document.getElementById('error');
 if(!window.THREE){err.style.display='block';err.textContent='3D-движок не загрузился с двух серверов. Проверь подключение к интернету.';document.getElementById('start').addEventListener('click',()=>{err.style.display='block';err.textContent='Нет доступа к библиотеке 3D. Попробуй открыть игру в Safari без блокировщика контента.'});return;}
 try{
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x071321);scene.fog=new THREE.Fog(0x071321,35,190);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x879bab);scene.fog=new THREE.FogExp2(0x9aaebb,.0068);
 const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,520);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.physicallyCorrectLights=true;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xc9e2ff,0x26302d,1.45));
-const moonLight=new THREE.DirectionalLight(0xc9ddf2,2.1);moonLight.position.set(-35,55,-28);moonLight.castShadow=true;moonLight.shadow.mapSize.set(2048,2048);moonLight.shadow.camera.left=-115;moonLight.shadow.camera.right=115;moonLight.shadow.camera.top=115;moonLight.shadow.camera.bottom=-115;moonLight.shadow.bias=-0.00018;scene.add(moonLight);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.physicallyCorrectLights=true;renderer.sortObjects=true;renderer.info.autoReset=true;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9edff,0x35404a,1.7));scene.add(new THREE.AmbientLight(0x71879a,.28));
+const moonLight=new THREE.DirectionalLight(0xc9ddf2,2.1);moonLight.position.set(-35,55,-28);moonLight.castShadow=true;moonLight.shadow.mapSize.set(4096,4096);moonLight.shadow.camera.left=-115;moonLight.shadow.camera.right=115;moonLight.shadow.camera.top=115;moonLight.shadow.camera.bottom=-115;moonLight.shadow.bias=-0.00018;scene.add(moonLight);
 const moon=new THREE.Mesh(new THREE.SphereGeometry(3,24,24),new THREE.MeshBasicMaterial({color:0xe4eff8}));moon.position.set(-24,22,-95);scene.add(moon);
-const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness,envMapIntensity:.8});
 function noiseTexture(base,spread,repeatX,repeatY){const c=document.createElement('canvas');c.width=512;c.height=512;const ctx=c.getContext('2d'),im=ctx.createImageData(512,512);for(let i=0;i<im.data.length;i+=4){const n=(Math.random()-.5)*spread;im.data[i]=base[0]+n;im.data[i+1]=base[1]+n;im.data[i+2]=base[2]+n;im.data[i+3]=255}ctx.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeatX,repeatY);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}
 const snowMat=mat(0xdce6ed,1),roadMat=mat(0x303943,.96),lineMat=mat(0xc8d3dc),pineMats=[mat(0x102e2a),mat(0x174038),mat(0x21483e)],trunkMat=mat(0x392f2a);
-snowMat.map=noiseTexture([218,229,238],36,34,34);snowMat.color.set(0xffffff);roadMat.map=noiseTexture([43,51,60],24,18,18);roadMat.color.set(0xffffff);
+snowMat.map=noiseTexture([218,229,238],46,34,34);snowMat.bumpMap=snowMat.map;snowMat.bumpScale=.055;snowMat.roughness=.92;snowMat.color.set(0xffffff);roadMat.map=noiseTexture([43,51,60],32,18,18);roadMat.bumpMap=roadMat.map;roadMat.bumpScale=.025;roadMat.roughness=.72;roadMat.metalness=.06;roadMat.color.set(0xffffff);
 // GLSL snow shader: animated fine ice glints over the snow surface.
 snowMat.onBeforeCompile=(shader)=>{
   shader.uniforms.uSnowTime={value:0};
@@ -49,7 +49,7 @@ snowMat.onBeforeCompile=(shader)=>{
     diffuseColor.rgb+=vec3(iceSpark*.34);
   `);
 };
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520,120,120),snowMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
+// Procedural HDR-like environment: a soft cold sky gradient gives car paint and ice readable reflections.\nconst envCanvas=document.createElement('canvas');envCanvas.width=1024;envCanvas.height=512;const envCtx=envCanvas.getContext('2d');const envGrad=envCtx.createLinearGradient(0,0,0,512);envGrad.addColorStop(0,'#52718d');envGrad.addColorStop(.38,'#b8cbd8');envGrad.addColorStop(.62,'#dce6eb');envGrad.addColorStop(1,'#667b8c');envCtx.fillStyle=envGrad;envCtx.fillRect(0,0,1024,512);const sunGlow=envCtx.createRadialGradient(690,180,4,690,180,170);sunGlow.addColorStop(0,'rgba(255,244,218,.95)');sunGlow.addColorStop(1,'rgba(255,244,218,0)');envCtx.fillStyle=sunGlow;envCtx.fillRect(500,0,380,360);const environment=new THREE.CanvasTexture(envCanvas);environment.mapping=THREE.EquirectangularReflectionMapping;environment.encoding=THREE.sRGBEncoding;scene.environment=environment;\nconst ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520,120,120),snowMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
 function slab(w,d,x,z,m,y=-.06){const o=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),m);o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);return o}
 function stripe(w,d,x,z,rot=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,.025,d),lineMat);o.position.set(x,.012,z);o.rotation.y=rot;scene.add(o)}
 // Свободная заснеженная карта: широкие улицы, перекрёстки и парковка.
@@ -358,7 +358,7 @@ for(let i=0;i<headlights.length;i++){
 }
 camera.position.x+=(Math.random()-.5)*impactShake*.24;camera.position.y+=(Math.random()-.5)*impactShake*.18;renderer.render(scene,camera)}
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2))});
 }catch(e){err.style.display='block';err.textContent='Ошибка 3D: '+(e&&e.message?e.message:'не удалось запустить графику');}
 })();
 </script></body></html>
