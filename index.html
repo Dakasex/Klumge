@@ -107,8 +107,9 @@ function ribbon(points,width,material,y=.015){
  for(let i=0;i<=steps;i++){const t=i/steps,p=curve.getPointAt(t),tan=curve.getTangentAt(t),side=new THREE.Vector3(tan.z,0,-tan.x).normalize();for(const sign of [-1,1]){const v=p.clone().addScaledVector(side,sign*width/2);verts.push(v.x,v.y,v.z);uv.push(t*12,sign===-1?0:1)}if(i<steps){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,material);mesh.receiveShadow=true;scene.add(mesh);return curve;
 }
+const rallyCurves=[];
 function rallyRoad(points,width=10){
- const curve=ribbon(points,width,roadMat,.012);
+ const curve=ribbon(points,width,roadMat,.012);rallyCurves.push({curve,width});
  ribbon(points,width+.65,bankMat,-.005);
  const count= Math.floor(curve.getLength()/13);
  for(let i=0;i<count;i++){const t=(i+.5)/count,p=curve.getPointAt(t),tan=curve.getTangentAt(t);const dash=new THREE.Mesh(new THREE.BoxGeometry(.14,.025,3.2),lineMat);dash.position.set(p.x,.045,p.z);dash.rotation.y=Math.atan2(tan.x,tan.z);scene.add(dash)}
@@ -201,6 +202,13 @@ function animate(){
   const rearLock=handbrake?1:0; if(rearLock&&Math.abs(longitudinal)>2){lateral+=steer*longitudinal*.9*dt;longitudinal*=Math.exp(-2.8*dt)} lateral*=Math.exp(-(((rearLock ? .12 : .67))+Math.abs(longitudinal)*((rearLock ? .018 : .075)))*dt);
   const nf=new THREE.Vector3(-Math.sin(car.rotation.y),0,-Math.cos(car.rotation.y));
   const nr=new THREE.Vector3(Math.cos(car.rotation.y),0,-Math.sin(car.rotation.y));
+  // Packed roads retain speed; deep roadside snow adds drag and reduces lateral control.
+  const px=car.position.x,pz=car.position.z;
+  let onRoad=(Math.abs(px)<9&&Math.abs(pz)<150)||(Math.abs(pz)<9&&Math.abs(px)<150)||
+   (Math.abs(pz+68)<7.5&&Math.abs(px)<75)||(Math.abs(pz-68)<7.5&&Math.abs(px)<75)||
+   (Math.abs(px+68)<7.5&&Math.abs(pz)<75)||(Math.abs(px-68)<7.5&&Math.abs(pz)<75);
+  if(!onRoad){for(const route of rallyCurves){for(let q=0;q<=48;q++){const p=route.curve.getPointAt(q/48);if(Math.hypot(p.x-px,p.z-pz)<route.width*.52){onRoad=true;break}}if(onRoad)break}}
+  if(!onRoad){longitudinal*=Math.exp(-1.35*dt);lateral*=Math.exp(-.32*dt)}
   vx=nf.x*longitudinal+nr.x*lateral;vz=nf.z*longitudinal+nr.z*lateral;
   const oldPos=car.position.clone();
   car.position.x+=vx*dt;car.position.z+=vz*dt;
