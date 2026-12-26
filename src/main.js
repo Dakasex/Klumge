@@ -3,6 +3,7 @@ import { createSceneSetup } from './scene/setup.js';
 import { setupLighting } from './scene/lighting.js';
 import { setupEnvironment } from './scene/environment.js';
 import { createTrack } from './scene/track.js';
+import { createWinterVillage } from './scene/village.js';
 import { createCarMesh } from './car/Car.js';
 import { PhysicsManager } from './car/PhysicsManager.js';
 import { InputController } from './car/InputController.js';
@@ -61,6 +62,7 @@ function startWorld() {
   setupLighting(scene);
   setupEnvironment(scene);
   createTrack(scene);
+  const villageUpdate = createWinterVillage(scene);
   const physics = new PhysicsManager(null);
   const selectedCar = CARS[0];
   const carObj = createCarMesh(selectedCar);
@@ -95,6 +97,7 @@ function startWorld() {
     driver.update(dt);
     cameraRig.update(dt);
     snowUpdate(dt, carObj.mesh.position);
+    villageUpdate(dt);
     audioManager.update(Math.abs(driver.forwardSpeed)*3.6, input.keys.forward, driver.isDrifting, false);
     speed.textContent = Math.round(Math.abs(driver.forwardSpeed)*3.6) + ' км/ч';
     const nightFactor = (Math.sin(now*.000035)+1)/2;
