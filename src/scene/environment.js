@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
 export function setupEnvironment(scene) {
   const skyTop=new THREE.Color(0x263e52), horizon=new THREE.Color(0xaabdc8);
   scene.background=skyTop;
+  new RGBELoader().load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/snowy_forest_1k.hdr', (hdr) => { hdr.mapping = THREE.EquirectangularReflectionMapping; scene.environment = hdr; scene.environmentIntensity = 0.62; }, undefined, (error) => console.warn('Winter HDRI unavailable; using built-in lighting.', error));
   scene.fog=new THREE.FogExp2(0xb9cbd4,.0020);
   const skyMaterial = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
