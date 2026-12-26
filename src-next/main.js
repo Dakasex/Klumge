@@ -42,7 +42,7 @@ async function boot() {
   scene.imageProcessingConfiguration.exposure = 1.28;
   scene.imageProcessingConfiguration.contrast = 1.24;
 
-  const camera = new B.ArcRotateCamera("followCamera", 0, 1.12, 12,
+  const camera = new B.ArcRotateCamera("followCamera", Math.PI/2, 1.12, 12,
     new B.Vector3(0, 1.2, 0), scene);
   camera.lowerRadiusLimit = 6; camera.upperRadiusLimit = 22;
   camera.lowerBetaLimit = 0.55; camera.upperBetaLimit = 1.42;
@@ -599,7 +599,7 @@ async function boot() {
     const right=keys.has("KeyD")||keys.has("ArrowRight");
     if(keys.has("KeyR")){
       speed=0;yaw=0;steer=0;lateralSpeed=0;yawRate=0;
-      activeCar.position.set(0,0,0);activeCar.rotation.set(0,Math.PI,0);
+      activeCar.position.set(0,0,0);activeCar.rotation.set(0,0,0);camera.alpha=Math.PI/2;
     }
     const input=(left?1:0)-(right?1:0);
     steer+=(input-steer)*(1-Math.exp(-5.5*dt));
@@ -645,9 +645,9 @@ async function boot() {
     const targetRoll=B.Scalar.Clamp(-steer*speed*.006,-.12,.12);
     bodyRoll+=(targetRoll-bodyRoll)*(1-Math.exp(-4.5*dt));
     activeCar.position.y=bodyHeave;
-    activeCar.rotation.set(bodyPitch,Math.PI+yaw,bodyRoll);
+    activeCar.rotation.set(bodyPitch,yaw,bodyRoll);
     camera.lockedTarget=activeCar;
-    camera.alpha=B.Scalar.Lerp(camera.alpha,yaw,1-Math.exp(-3.2*dt));
+    camera.alpha=B.Scalar.Lerp(camera.alpha,Math.PI/2+yaw,1-Math.exp(-3.2*dt));
     const wheelSpin=speed*dt/.51;
     for(const part of m5RollingParts)part.rotation.x+=wheelSpin;
     rearLamp.emissiveColor.set(.8,brake ? .12 : .018,brake ? .008 : .012);
