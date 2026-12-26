@@ -108,3 +108,14 @@ test('KLUMGE NEXT includes reactive local AI traffic', () => {
   assert.match(next, /playerAhead/);
   assert.match(next, /npc\.speed/);
 });
+
+
+test('KLUMGE NEXT animates sports-sedan wheels and responds to traffic impacts', () => {
+  const next = fs.readFileSync(path.join(root, 'src-next/main.js'), 'utf8');
+  assert.match(next, /const m5RollingParts=\[\]/);
+  assert.match(next, /for\(const part of m5RollingParts\)part\.rotation\.x\+=wheelSpin/);
+  assert.match(next, /collisionCooldown/);
+  assert.match(next, /activeCar\.position\.x\+=Math\.sign\(dx\|\|1\)\*\.38/);
+  assert.match(next, /rearLamp\.emissiveColor\.set/);
+  assert.match(next, /trafficTail\.emissiveColor\.set/);
+});
