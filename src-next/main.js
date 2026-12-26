@@ -44,7 +44,7 @@ async function boot() {
 
   const camera = new B.ArcRotateCamera("followCamera", Math.PI/2, 1.12, 12,
     new B.Vector3(0, 1.2, 0), scene);
-  camera.lowerRadiusLimit = 6; camera.upperRadiusLimit = 22;
+  camera.lowerRadiusLimit = .12; camera.upperRadiusLimit = 22;
   camera.lowerBetaLimit = 0.55; camera.upperBetaLimit = 1.42;
   camera.wheelPrecision = 45; camera.panningSensibility = 0;
   camera.attachControl(canvas, true);
@@ -456,6 +456,7 @@ async function boot() {
   m5Root.setEnabled(true);
   const activeCar=m5Root;
   camera.lockedTarget=activeCar;
+  let firstPersonView=false;
   for(const carMesh of activeCar.getChildMeshes())shadows.addShadowCaster(carMesh);
   // Fine rain streaks around the player; emitter follows the car without moving the world.
   const rainTexture=new B.DynamicTexture("rain streak sprite",{width:16,height:64},scene,true);
@@ -565,7 +566,11 @@ async function boot() {
       button.addEventListener("lostpointercapture",release);
     } else if(action==="camera"){
       button.addEventListener("click",()=>{
-        camera.radius = camera.radius < 10 ? 16 : 8;
+        firstPersonView=!firstPersonView;
+        camera.lockedTarget=firstPersonView?null:activeCar;
+        camera.radius=firstPersonView?.18:9;
+        camera.beta=firstPersonView?Math.PI/2:1.12;
+        button.innerHTML=firstPersonView?"1P<br><small>САЛОН</small>":"◉<br><small>КАМЕРА</small>";
         button.classList.add("active");
         setTimeout(()=>button.classList.remove("active"),160);
       });
@@ -646,8 +651,14 @@ async function boot() {
     bodyRoll+=(targetRoll-bodyRoll)*(1-Math.exp(-4.5*dt));
     activeCar.position.y=bodyHeave;
     activeCar.rotation.set(bodyPitch,yaw,bodyRoll);
-    camera.lockedTarget=activeCar;
-    camera.alpha=B.Scalar.Lerp(camera.alpha,Math.PI/2+yaw,1-Math.exp(-3.2*dt));
+    if(firstPersonView){
+      const cockpitTarget=B.Vector3.TransformCoordinates(new B.Vector3(-.12,1.48,-.62),activeCar.getWorldMatrix());
+      camera.setTarget(cockpitTarget);
+      camera.radius=.16;camera.beta=Math.PI/2;camera.alpha=Math.PI/2+yaw;
+    }else{
+      camera.lockedTarget=activeCar;
+      camera.alpha=B.Scalar.Lerp(camera.alpha,Math.PI/2+yaw,1-Math.exp(-3.2*dt));
+    }
     const wheelSpin=speed*dt/.51;
     for(const part of m5RollingParts)part.rotation.x+=wheelSpin;
     rearLamp.emissiveColor.set(.8,brake ? .12 : .018,brake ? .008 : .012);
