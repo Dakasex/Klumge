@@ -12,3 +12,8 @@ The Pacejka-style tyre force curve and parts of the fixed-step vehicle-dynamics 
 https://github.com/thompgt/slipstream
 
 Slipstream is MIT-licensed. Its copyright and license notice are preserved in `LICENSE-SLIPSTREAM.txt`. The vehicle model has been adapted for the VAZ-2107 and the existing Cannon-es collision world; it is not a wholesale copy of the Slipstream application.
+
+
+## Environment assets
+
+The winter image-based lighting uses the **Snowy Forest** HDRI by Poly Haven, distributed under CC0: https://polyhaven.com/a/snowy_forest. The HDRI is loaded from Poly Haven's public asset CDN at runtime. The snow and asphalt detail textures are generated procedurally by this project.
