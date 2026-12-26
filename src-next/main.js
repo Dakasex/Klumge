@@ -6,11 +6,22 @@ const errorEl = document.getElementById("error");
 const B = window.BABYLON;
 
 function showError(error) {
-  console.error(error);
+  console.error("KLUMGE NEXT startup error:", error);
   errorEl.style.display = "block";
-  errorEl.textContent = "KLUMGE NEXT: " + (error?.stack || error?.message || error);
+  const message = error?.message || String(error);
+  const stack = error?.stack || "";
+  errorEl.textContent = "KLUMGE NEXT — ОШИБКА: " + message + (stack ? "\\n\\n" + stack : "");
   statusEl.textContent = "Ошибка загрузки";
 }
+window.addEventListener("error", event => {
+  if (event.error) showError(event.error);
+  else {
+    errorEl.style.display = "block";
+    errorEl.textContent = "KLUMGE NEXT — ОШИБКА: " + (event.message || "Неизвестная ошибка");
+    statusEl.textContent = "Ошибка загрузки";
+  }
+});
+window.addEventListener("unhandledrejection", event => showError(event.reason || "Ошибка загрузки ресурса"));
 if (!B) showError("Babylon.js не загрузился. Проверь подключение к CDN.");
 
 async function boot() {
