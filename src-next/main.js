@@ -80,8 +80,19 @@ async function boot() {
     asphaltCtx.beginPath();asphaltCtx.moveTo(x,y);asphaltCtx.lineTo(x+12+(n%11)*4,y+2+(n%9)*3);asphaltCtx.stroke();
   }
   asphaltTex.uScale=2;asphaltTex.vScale=28;asphaltTex.update(false);
-  asphalt.albedoTexture=asphaltTex;asphalt.bumpTexture=asphaltTex;
-  asphalt.bumpTexture.level=.18;
+  const asphaltNormal=new B.DynamicTexture("asphalt tangent normal detail",{width:512,height:512},scene,false);
+  const normalCtx=asphaltNormal.getContext();
+  normalCtx.fillStyle="rgb(128,128,255)";normalCtx.fillRect(0,0,512,512);
+  for(let n=0;n<3600;n++){
+    const x=(n*127)%512,y=(n*293)%512;
+    const nx=112+(n*17)%32,ny=112+(n*29)%32;
+    normalCtx.fillStyle="rgb("+nx+","+ny+",250)";
+    normalCtx.fillRect(x,y,1+(n%2),1+(n%2));
+  }
+  asphaltNormal.uScale=2;asphaltNormal.vScale=28;asphaltNormal.update(false);
+  asphalt.albedoTexture=asphaltTex;asphalt.bumpTexture=asphaltNormal;
+  asphalt.bumpTexture.level=.22;
+  asphalt.metallic=.58;asphalt.roughness=.17;
   const concrete=mat("dark city concrete",new B.Color3(.075,.09,.12),.88,.08);
   const sidewalkMat=mat("wet sidewalk",new B.Color3(.095,.12,.15),.3,.24);
   const buildingMats=[
