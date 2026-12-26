@@ -31,13 +31,6 @@ export function createTrack(scene) {
   const roadMat=new THREE.MeshStandardMaterial({color:0x78858b,roughness:.98,metalness:.01});
   const road=new THREE.Mesh(geo,roadMat);road.receiveShadow=true;scene.add(road);
   // Soft snow shoulders, not walls: the player can leave the road and explore.
-  const shoulderMat=new THREE.MeshStandardMaterial({color:0xe5edf0,roughness:1});
-  for(const sideSign of [-1,1]){
-    const shoulder=new THREE.Mesh(new THREE.TubeGeometry(curve,500,.055,5,false),new THREE.MeshStandardMaterial({color:0xd9e5e9,roughness:1}));
-    shoulder.position.y=.045;
-    // Keep road edges understated; no rally kerbs or guardrails.
-    scene.add(shoulder);
-    break;
-  }
+  // Soft snow blends directly into the road edges; there are no barriers.
   return { trackCurve: curve };
 }
