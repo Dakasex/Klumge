@@ -106,6 +106,15 @@ test('KLUMGE NEXT uses Babylon engine timing instead of a nonexistent Clock clas
   assert.match(next, /engine\\.getDeltaTime\\(\\)\\s*\\/\\s*1000/);
 });
 
+test('KLUMGE NEXT starts with the M5 and does not load or offer the VAZ-2107', () => {
+  const next = fs.readFileSync(path.join(root, 'src-next/main.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'next.html'), 'utf8');
+  assert.doesNotMatch(next, /vaz2107|VAZ-2107|carRoot/);
+  assert.match(next, /const activeCar=m5Root/);
+  assert.match(next, /m5Root\\.setEnabled\\(true\\)/);
+  assert.doesNotMatch(html, /data-control="vehicle"/);
+});
+
 test('KLUMGE NEXT includes reactive local AI traffic', () => {
   const next = fs.readFileSync(path.join(root, 'src-next/main.js'), 'utf8');
   assert.match(next, /function updateTrafficAI\(dt\)/);
