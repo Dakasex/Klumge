@@ -76,6 +76,7 @@ export class ChaseCamera {
   }
 
   _updateCockpit(dt) {
+    this.carMesh.updateMatrixWorld(true);
     this._worldEye.copy(this.cockpitEye);
     this._worldLook.copy(this.cockpitLook);
     this.carMesh.localToWorld(this._worldEye);
