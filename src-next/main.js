@@ -102,8 +102,61 @@ async function boot() {
     const line=makeBox("lane divider",.13,.025,1060,x,.07,-120,neonGold);
     line.material=mat("lane paint "+x,new B.Color3(.55,.38,.12),.45,.05,new B.Color3(.35,.16,.025));
   }
-  // Buildings: stepped silhouettes, facade glass, glowing window grids and neon rooflines.
+  // Detailed downtown blocks: shared PBR facade atlases keep draw calls manageable on mobile.
+  const facadeAtlases=[];
+  for(let variant=0;variant<4;variant++){
+    const tex=new B.DynamicTexture("facade atlas "+variant,{width:1024,height:1024},scene,false);
+    const ctx=tex.getContext();
+    const glow=new B.DynamicTexture("window emissive atlas "+variant,{width:1024,height:1024},scene,false);
+    const gx=glow.getContext();
+    const palettes=[
+      ["#202a3b","#f8b96c","#76c9ff"],["#17283b","#ffb65c","#7edcff"],
+      ["#342a2b","#ffd09a","#7ac9ee"],["#173238","#ffbd77","#5ce4df"]
+    ];
+    const [wall,litA,litB]=palettes[variant];
+    ctx.fillStyle=wall;ctx.fillRect(0,0,1024,1024);
+    gx.fillStyle="#000";gx.fillRect(0,0,1024,1024);
+    // Concrete floor bands, pilasters, rain streaks and a restrained lit-window pattern.
+    for(let y=0;y<1024;y+=128){
+      ctx.fillStyle="rgba(210,225,245,.12)";ctx.fillRect(0,y,1024,7);
+      ctx.fillStyle="rgba(0,0,0,.2)";ctx.fillRect(0,y+8,1024,5);
+    }
+    for(let x=0;x<1024;x+=128){
+      ctx.fillStyle="rgba(2,8,18,.48)";ctx.fillRect(x,0,10,1024);
+      ctx.fillStyle="rgba(175,205,225,.09)";ctx.fillRect(x+10,0,3,1024);
+    }
+    for(let row=0;row<8;row++)for(let col=0;col<7;col++){
+      const x=28+col*140,y=22+row*126,w=86,h=82;
+      ctx.fillStyle="#071522";ctx.fillRect(x-5,y-5,w+10,h+10);
+      ctx.fillStyle="#0a1a2a";ctx.fillRect(x,y,w,h);
+      const on=((row*13+col*7+variant*5)%9)<5;
+      if(on){
+        const color=((row+col+variant)%2)?litA:litB;
+        ctx.fillStyle=color;ctx.globalAlpha=.78;ctx.fillRect(x+7,y+7,w-14,h-14);ctx.globalAlpha=1;
+        gx.fillStyle=color;gx.globalAlpha=.9;gx.fillRect(x+7,y+7,w-14,h-14);gx.globalAlpha=1;
+        ctx.fillStyle="rgba(5,15,27,.42)";ctx.fillRect(x+w*.48,y+7,3,h-14);
+      }
+      ctx.fillStyle="rgba(180,205,225,.16)";ctx.fillRect(x-7,y+h+4,w+14,4);
+    }
+    // Vertical grime and water marks.
+    for(let i=0;i<95;i++){
+      const x=(i*173+variant*41)%1024,y=(i*97)%900;
+      ctx.fillStyle="rgba(0,0,0,.10)";ctx.fillRect(x,y,2,70+(i%5)*18);
+    }
+    tex.update(false);glow.update(false);
+    const fm=new B.PBRMaterial("textured facade "+variant,scene);
+    fm.albedoTexture=tex;fm.emissiveTexture=glow;fm.emissiveColor=new B.Color3(.38,.38,.42);
+    fm.roughness=.76;fm.metallic=.12;
+    facadeAtlases.push(fm);
+  }
+  const shopGlass=mat("shopfront smoked glass",new B.Color3(.018,.055,.075),.14,.55);
+  const metalTrim=mat("architectural brushed metal",new B.Color3(.22,.28,.34),.34,.82);
+  const awningMats=[neonPink,neonCyan,neonGold];
   let buildingIndex=0;
+  const facadePlane=(name,w,h,x,y,z,material,rot=0)=>{
+    const p=B.MeshBuilder.CreatePlane(name,{width:w,height:h},scene);
+    p.position.set(x,y,z);p.rotation.y=rot;p.material=material;return p;
+  };
   for(let side of [-1,1]){
     for(let row=0;row<10;row++){
       const z=-565+row*105+(side>0?24:0);
@@ -111,54 +164,158 @@ async function boot() {
       const width=25+(row%3)*5,depth=64+(row%2)*13,height=36+(row%4)*13;
       const base=makeBox("downtown tower "+buildingIndex,width,height,depth,x,height/2,z,buildingMats[buildingIndex%buildingMats.length]);
       base.receiveShadows=true;
-      makeBox("glass facade "+buildingIndex,width*.82,height*.84,.12,x,height*.53,z-depth/2-.08,glassDark);
-      const cols=5,rows=Math.max(4,Math.floor(height/5));
-      for(let ix=0;ix<cols;ix++)for(let iy=0;iy<rows;iy++){
-        if((ix+iy+buildingIndex)%4===0)continue;
-        const wm=(ix+iy+buildingIndex)%3===0?windowCool:windowWarm;
-        makeBox("lit window",2.4,2.1,.16,x+(ix-(cols-1)/2)*(width*.145),4+iy*4.3,z-depth/2-.19,wm);
+      facadePlane("rain streak facade "+buildingIndex,width*.96,height*.94,x,height*.51,z-depth/2-.09,facadeAtlases[buildingIndex%4],Math.PI);
+      // Cornice, parapet and vertical metal fins.
+      makeBox("roof cornice",width+1,.65,depth+1,x,height+.15,z,metalTrim);
+      makeBox("roof parapet",width,.9,.42,x,height+.72,z-depth/2,buildingMats[(buildingIndex+1)%4]);
+      for(let fin=0;fin<4;fin++){
+        const fx=x-width*.43+fin*(width*.286);
+        makeBox("facade vertical fin",.16,height*.92,.28,fx,height*.5,z-depth/2-.24,metalTrim);
       }
-      const trim=buildingIndex%2?neonCyan:neonPink;
-      makeBox("neon roofline",width+1,.22,.28,x,height+.15,z-depth/2-.16,trim);
-      makeBox("vertical neon",.18,height*.78,.24,x-side*(width/2-.8),height*.52,z-depth/2-.2,trim);
+      // Ground-floor retail podium, glazed storefronts, illuminated canopy and entrance.
+      const shopY=2.3,frontZ=z-depth/2-.38;
+      makeBox("retail dark plinth",width,4.6,.6,x,2.3,frontZ+.18,glassDark);
+      for(let bay=0;bay<4;bay++){
+        const bx=x-width*.36+bay*(width*.24);
+        makeBox("storefront glazing",width*.19,2.55,.12,bx,2.25,frontZ-.2,shopGlass);
+        makeBox("storefront mullion",.09,2.7,.16,bx,2.25,frontZ-.29,metalTrim);
+      }
+      const signMat=buildingIndex%2?neonCyan:neonPink;
+      makeBox("retail neon marquee",width*.76,.62,.22,x,4.2,frontZ-.34,signMat);
+      makeBox("retail canopy",width*.84,.18,1.25,x,5.05,frontZ-.68,buildingMats[(buildingIndex+2)%4]);
+      for(let aw=0;aw<7;aw++){
+        makeBox("awning rib",.06,.08,1.18,x-width*.4+aw*(width*.8/6),4.98,frontZ-.68,metalTrim);
+      }
+      // Rooftop plant: HVAC boxes, ducts, vents, antennae and water tanks.
+      for(let unit=0;unit<3;unit++){
+        const ux=x-width*.3+unit*width*.3;
+        makeBox("rooftop HVAC",3.2,1.35,3.8,ux,height+1.05,z,glassDark);
+        makeBox("HVAC top grille",2.5,.08,2.8,ux,height+1.77,z,metalTrim);
+        for(let vent=0;vent<4;vent++)makeBox("HVAC grille slat",2.25,.035,.07,ux,height+1.84,z-1.05+vent*.7,metalTrim);
+      }
+      const antenna=B.MeshBuilder.CreateCylinder("roof antenna",{height:5,diameter:.08},scene);
+      antenna.position.set(x+width*.34,height+2.7,z+depth*.22);antenna.material=metalTrim;
       if(row%3===0){
-        makeBox("neon sign panel",width*.56,4,.35,x,height*.38,z-depth/2-.38,buildingIndex%2?neonPink:neonCyan);
-        makeBox("sign face",width*.48,2.7,.08,x,height*.38,z-depth/2-.59,glassDark);
+        makeBox("vertical neon sign",1.15,9,.35,x+width*.48,height*.48,z-depth/2-.55,signMat);
+        makeBox("neon sign backing",1.5,10,.22,x+width*.48,height*.48,z-depth/2-.42,glassDark);
       }
       buildingIndex++;
     }
   }
-  // Palm trees line the sidewalks and cross streets.
+  // Rain-dark sidewalks, curbs, tactile paving, drains and manhole covers.
+  const curbMat=mat("granite curb",new B.Color3(.19,.22,.27),.72,.18);
+  const drainMat=mat("storm drain steel",new B.Color3(.08,.1,.13),.42,.78);
+  for(let side of [-1,1]){
+    const curb=makeBox("continuous granite curb",.34,.22,1080,side*15.25,.17,-120,curbMat);
+    for(let z=-610;z<420;z+=26){
+      makeBox("storm drain",.72,.035,1.8,side*14.75,.13,z,drainMat);
+    }
+    for(let z=-600;z<420;z+=105){
+      for(let i=0;i<6;i++)makeBox("tactile sidewalk tile",1.15,.035,1.15,side*(16.5+i*1.1),.16,z,curbMat);
+    }
+  }
+  const manholeMat=mat("wet manhole steel",new B.Color3(.12,.15,.19),.16,.85);
+  for(let z=-520;z<420;z+=88){
+    const cover=B.MeshBuilder.CreateCylinder("manhole cover",{diameter:1.35,height:.045,tessellation:32},scene);
+    cover.position.set((z%2? -5:5),.09,z);cover.material=manholeMat;
+    for(let k=0;k<12;k++){
+      const mark=makeBox("manhole grip",.06,.018,.44,0,0,0,metalTrim);
+      mark.position.set(cover.position.x,.12,z);mark.rotation.y=k*Math.PI/6;mark.parent=cover;
+    }
+  }
+  // Street furniture: benches, bollards, bins, bus shelters and traffic signals.
+  const blackMetal=mat("street furniture black metal",new B.Color3(.025,.04,.055),.4,.72);
+  const wood=mat("bench teak",new B.Color3(.24,.12,.055),.68,.04);
+  const redSignal=new B.StandardMaterial("signal red",scene);redSignal.emissiveColor=new B.Color3(.9,.012,.008);
+  const greenSignal=new B.StandardMaterial("signal green",scene);greenSignal.emissiveColor=new B.Color3(.01,.65,.16);
+  for(let side of [-1,1])for(let i=0;i<9;i++){
+    const z=-520+i*112,x=side*20.8;
+    // Bench with slatted seat and back.
+    for(let slat=0;slat<5;slat++)makeBox("bench seat slat",2.4,.12,.18,x,0.72+slat*.0,z+slat*.22,wood);
+    for(let slat=0;slat<4;slat++)makeBox("bench back slat",2.4,.13,.16,x,1.02+slat*.23,z-.28,wood);
+    for(let leg of [-1,1])makeBox("bench leg",.13,.7,.14,x+leg*.92,.38,z,blackMetal);
+    // Litter bin and stainless bollards.
+    const bin=B.MeshBuilder.CreateCylinder("street bin",{height:1.05,diameter:.62,tessellation:12},scene);
+    bin.position.set(x+side*2,.62,z+5);bin.material=blackMetal;
+    for(let b=0;b<3;b++){
+      const post=B.MeshBuilder.CreateCylinder("bollard",{height:.82,diameter:.18,tessellation:10},scene);
+      post.position.set(x+side*(3.3+b*.42),.52,z+9);post.material=metalTrim;
+    }
+    // Glass bus shelter.
+    for(let pane of [-1,1]){
+      const glassPane=B.MeshBuilder.CreateBox("bus shelter glass",{width:.12,height:2.5,depth:4.2},scene);
+      glassPane.position.set(x+side*4.4,1.4,z+14+pane*2.1);glassPane.material=shopGlass;
+    }
+    makeBox("bus shelter roof",4.5,.18,4.7,x+side*4.4,2.75,z+14,blackMetal);
+    makeBox("bus shelter bench",3.3,.16,.48,x+side*4.4,.72,z+14,wood);
+    // Signal mast with three lit aspects at major junctions.
+    if(i%2===0){
+      const mast=B.MeshBuilder.CreateCylinder("traffic signal mast",{height:6.5,diameter:.16},scene);
+      mast.position.set(side*13.8,3.25,z-9);mast.material=blackMetal;
+      makeBox("traffic signal housing",.48,1.35,.42,side*13.8,5.5,z-9,blackMetal);
+      for(let lampIndex=0;lampIndex<3;lampIndex++){
+        const lm=lampIndex===0?redSignal:lampIndex===2?greenSignal:neonGold;
+        const bulb=B.MeshBuilder.CreateSphere("signal aspect",{diameter:.24,segments:8},scene);
+        bulb.position.set(side*13.8,5.95-lampIndex*.42,z-9-.23);bulb.material=lm;
+      }
+    }
+  }
+  // Palm trees: curved trunks, layered fronds and warm ground uplights.
   for(let side of [-1,1])for(let i=0;i<18;i++){
     const z=-590+i*57;
     const root=new B.TransformNode("palm tree",scene);root.position.set(side*(24+(i%2)*2),0,z);
     const trunk=B.MeshBuilder.CreateCylinder("palm trunk",{height:8.5,diameterTop:.2,diameterBottom:.48,tessellation:8},scene);
     trunk.parent=root;trunk.position.y=4.25;trunk.material=palmMat;trunk.rotation.z=side*.035;
-    for(let k=0;k<7;k++){
-      const frond=makeBox("palm frond",.22,.12,5.2,0,0,0,leafMat);
-      frond.parent=root;frond.position.set(0,8.35,0);frond.rotation.y=k*Math.PI*2/7;
-      frond.rotation.x=-.22;
+    for(let k=0;k<9;k++){
+      const frond=B.MeshBuilder.CreateBox("palm frond",{width:.24,height:.13,depth:5.8},scene);
+      frond.parent=root;frond.position.set(0,8.35,0);frond.material=leafMat;
+      frond.rotation.y=k*Math.PI*2/9;frond.rotation.x=-.3;
     }
-    const uplight=new B.PointLight("palm uplight",new B.Vector3(side*24,3,z),scene);
-    uplight.diffuse=side>0?new B.Color3(.05,.35,.9):new B.Color3(.8,.04,.3);uplight.intensity=.8;uplight.range=17;
+    if(i%3===0){
+      const uplight=new B.PointLight("palm accent",new B.Vector3(side*24,2.2,z),scene);
+      uplight.diffuse=side>0?new B.Color3(.05,.22,.8):new B.Color3(.65,.025,.22);
+      uplight.intensity=.55;uplight.range=13;
+    }
   }
-  // Street lamps with pools of warm light.
+  // Street lamps with emissive heads; a small number of real lights preserves mobile performance.
   for(let side of [-1,1])for(let i=0;i<12;i++){
     const z=-590+i*88,x=side*17.2;
     const pole=B.MeshBuilder.CreateCylinder("streetlight pole",{height:7,diameter:.12},scene);
-    pole.position.set(x,3.5,z);pole.material=glassDark;
-    makeBox("streetlight arm",2.2,.12,.12,x-side*1,6.8,z,glassDark);
-    const bulb=makeBox("streetlight bulb",.35,.18,.35,x-side*2,6.65,z,neonGold);
-    const light=new B.PointLight("street pool",new B.Vector3(x-side*2,6.2,z),scene);
-    light.diffuse=new B.Color3(1,.35,.12);light.intensity=1.15;light.range=24;
-  }
-  // Crosswalks, curb strips and reflective puddle accents.
-  for(let z=-570;z<420;z+=105){
-    for(let i=-5;i<=5;i++){
-      makeBox("crosswalk stripe",1.25,.025,7,i*1.65,.085,z-10,mat("crosswalk paint "+z+" "+i,new B.Color3(.34,.4,.47),.3,.1,new B.Color3(.08,.1,.13)));
+    pole.position.set(x,3.5,z);pole.material=blackMetal;
+    makeBox("streetlight arm",2.2,.12,.12,x-side*1,6.8,z,blackMetal);
+    makeBox("streetlight LED head",.48,.18,.55,x-side*2,6.65,z,neonGold);
+    if(i%4===0){
+      const light=new B.PointLight("street pool",new B.Vector3(x-side*2,6.2,z),scene);
+      light.diffuse=new B.Color3(1,.27,.1);light.intensity=.75;light.range=19;
     }
   }
+  // Wet asphalt markings, zebra crossings, reflective puddles and painted lane arrows.
+  const lanePaint=mat("road marking thermoplastic",new B.Color3(.42,.48,.56),.28,.08,new B.Color3(.08,.1,.13));
+  for(let z=-620;z<420;z+=18){
+    makeBox("broken lane marking",.13,.025,7,0,.075,z,lanePaint);
+  }
+  for(let z=-570;z<420;z+=105){
+    for(let i=-5;i<=5;i++)makeBox("zebra crossing stripe",1.25,.025,7,i*1.65,.085,z-10,lanePaint);
+    // Stop line and turn arrows.
+    makeBox("junction stop line",27,.025,.22,0,.083,z-1,lanePaint);
+  }
+  const puddleMat=new B.PBRMaterial("oil slick puddle",scene);
+  puddleMat.albedoColor=new B.Color3(.018,.045,.075);puddleMat.metallic=.72;puddleMat.roughness=.08;
+  puddleMat.alpha=.72;puddleMat.transparencyMode=B.Material.MATERIAL_ALPHABLEND;
+  for(let i=0;i<38;i++){
+    const puddle=B.MeshBuilder.CreateDisc("asphalt puddle",{radius:1.4+(i%4)*.7,tessellation:20},scene);
+    puddle.rotation.x=Math.PI/2;puddle.scaling.x=1.5+(i%3);puddle.scaling.y=.42+(i%4)*.12;
+    puddle.position.set(((i*17)%25)-12,.079,-590+i*27);puddle.material=puddleMat;
+  }
+  // Neon signage, luminous trim and restrained bloom.
+  const glowLayer=new B.GlowLayer("city neon glow",scene,{blurKernelSize:32});
+  glowLayer.intensity=.48;
+  const pipeline=new B.DefaultRenderingPipeline("cinematic pipeline",true,scene,[camera]);
+  pipeline.fxaaEnabled=true;pipeline.bloomEnabled=true;pipeline.bloomThreshold=.72;
+  pipeline.bloomWeight=.28;pipeline.bloomKernel=48;
+  pipeline.imageProcessingEnabled=true;
   const roadCenterX=()=>0;
+
 
   // Player vehicle: a detailed procedural M5-inspired sports sedan.
   const m5Root = new B.TransformNode("m5SportsSedan", scene);
