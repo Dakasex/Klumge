@@ -14,7 +14,19 @@
 #help{position:absolute;left:26px;bottom:26px;color:#d0dde6;font-size:12px;line-height:1.7;text-shadow:0 2px 8px #000}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#101c27;z-index:5;font-size:13px;letter-spacing:.12em;color:#d8e9f4}
 #error{position:fixed;left:16px;right:16px;top:80px;padding:14px;background:#401d25;color:white;white-space:pre-wrap;display:none;z-index:10;font:12px/1.5 monospace}
-@media(max-width:700px){#hud{padding:16px}.brand{font-size:11px}#help{left:16px;bottom:16px;font-size:10px}#speed{right:16px;bottom:18px;font-size:24px}}
+#touchControls{position:fixed;inset:auto 0 18px;display:flex;justify-content:space-between;align-items:end;padding:0 18px;z-index:4;pointer-events:none;user-select:none;-webkit-user-select:none}
+.controlGroup{display:flex;gap:10px;align-items:end;pointer-events:auto}
+.controlBtn{width:66px;height:66px;border:1px solid rgba(226,241,250,.35);border-radius:18px;background:rgba(9,24,36,.58);backdrop-filter:blur(10px);color:#f3f8fc;font-size:25px;font-weight:800;box-shadow:0 5px 18px #07111b55;touch-action:none;display:grid;place-items:center}
+.controlBtn.wide{width:76px;height:76px}.controlBtn.active,.controlBtn:active{background:rgba(105,166,202,.72);border-color:#d7efff;transform:scale(.96)}
+.controlBtn small{font-size:10px;letter-spacing:.08em;font-weight:700}
+.controlBtn.label{font-size:11px;line-height:1.2}
+#touchControls .pedals{display:flex;gap:9px;align-items:end}
+#touchControls .pedals .controlBtn{width:72px;height:82px}
+#touchControls .pedals #gas{background:rgba(24,93,76,.66)}
+#touchControls .pedals #brake{background:rgba(116,49,47,.66)}
+@media(pointer:fine) and (min-width:900px){#touchControls{opacity:.68}#touchControls:hover{opacity:1}}
+@media(max-width:700px){#hud{padding:16px}.brand{font-size:11px}#help{display:none}#speed{right:16px;bottom:112px;font-size:24px}#touchControls{bottom:12px;padding:0 12px}.controlBtn{width:58px;height:58px;border-radius:16px}.controlBtn.wide{width:66px;height:66px}#touchControls .pedals .controlBtn{width:62px;height:76px}}
+@media(max-width:380px){#touchControls{padding:0 8px}.controlGroup{gap:6px}.controlBtn{width:52px;height:54px}.controlBtn.wide{width:58px;height:62px}#touchControls .pedals .controlBtn{width:56px;height:70px}}
 </style>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
@@ -22,6 +34,20 @@
 <body>
 <canvas id="renderCanvas"></canvas>
 <div id="hud"><div class="brand">KLUMGE <span>NEXT</span> / BABYLON.JS</div><div id="status">Загрузка зимнего мира…</div><div id="help">WASD / стрелки — движение<br>Мышь — осмотр · R — вернуть машину<br>Браузерная экспериментальная сборка</div><div id="speed">0 <small>КМ/Ч</small></div></div>
+<div id="touchControls" aria-label="Экранное управление автомобилем">
+  <div class="controlGroup">
+    <button class="controlBtn" data-control="left" aria-label="Поворот налево">◀</button>
+    <button class="controlBtn" data-control="right" aria-label="Поворот направо">▶</button>
+  </div>
+  <div class="controlGroup pedals">
+    <button class="controlBtn label" data-control="brake" id="brake" aria-label="Тормоз и задний ход">ТОРМОЗ<br>◀</button>
+    <button class="controlBtn label" data-control="gas" id="gas" aria-label="Газ">ГАЗ<br>▲</button>
+  </div>
+  <div class="controlGroup">
+    <button class="controlBtn label" data-control="reset" aria-label="Вернуть машину">↺<br><small>СБРОС</small></button>
+    <button class="controlBtn label" data-control="camera" aria-label="Переключить камеру">◉<br><small>КАМЕРА</small></button>
+  </div>
+</div>
 <div id="loading">СОЗДАЁМ ЗИМНИЙ МИР…</div><div id="error"></div>
 <script type="module" src="./src-next/main.js"></script>
 </body></html>
