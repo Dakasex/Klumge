@@ -22,7 +22,7 @@ export class PhysicsManager {
       this.groundMaterial,
       this.carMaterial,
       {
-        friction: 0.0, // Frictionless ground plane sliding so car accelerates freely without resistance
+        friction: 0.16, // Low-grip packed snow surface
         restitution: 0.0
       }
     );
@@ -32,7 +32,7 @@ export class PhysicsManager {
       this.wallMaterial,
       this.carMaterial,
       {
-        friction: 0.0, // Frictionless wall contact to prevent edge catching / spinning
+        friction: 0.12, // Smooth contact along snow barriers
         restitution: 0.05 // Smooth glancing slide along guardrails
       }
     );
@@ -42,7 +42,7 @@ export class PhysicsManager {
       this.carMaterial,
       this.carMaterial,
       {
-        friction: 0.0, // Frictionless contact so cars slide off each other smoothly
+        friction: 0.08, // Low-friction vehicle contact
         restitution: 0.4, // Clean, elastic bump deflection so cars bounce apart instead of locking
         contactEquationRelaxation: 4,
         contactEquationStiffness: 1e7
