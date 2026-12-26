@@ -28,6 +28,7 @@ export class CarController {
     // Current State
     this.isDrifting = false;
     this.forwardSpeed = 0;
+    this.lateralSpeed = 0;
     this.enabled = true;
 
     // Vectors reuse to prevent GC allocations
@@ -135,9 +136,16 @@ export class CarController {
       this.isDrifting = false;
     }
 
-    // 5. Direct Tire Velocity Projection (100% stable, instant acceleration, zero speed-locking)
-    this.carBody.velocity.x = this._forwardVec.x * this.forwardSpeed;
-    this.carBody.velocity.z = this._forwardVec.z * this.forwardSpeed;
+    // 5. Snow-tire lateral response: packed snow grips firmly, handbrake
+    // releases the rear axle so the car can carry a controlled drift angle.
+    const lateralTarget = this.isDrifting
+      ? this.currentSteerAngle * absoluteSpeed * 0.24
+      : this.currentSteerAngle * absoluteSpeed * 0.025;
+    const lateralGrip = this.isDrifting ? this.driftLateralGrip : this.normalLateralGrip;
+    this.lateralSpeed += (lateralTarget - this.lateralSpeed) * Math.min(1.0, deltaTime * lateralGrip);
+    this.lateralSpeed *= Math.exp(-0.12 * deltaTime);
+    this.carBody.velocity.x = this._forwardVec.x * this.forwardSpeed + this._rightVec.x * this.lateralSpeed;
+    this.carBody.velocity.z = this._forwardVec.z * this.forwardSpeed + this._rightVec.z * this.lateralSpeed;
 
     // 6. Upright Stabilization (Keep car flat on ground plane & eliminate pitch/roll oscillation)
     const euler = new THREE.Euler().setFromQuaternion(quat, 'YXZ');
