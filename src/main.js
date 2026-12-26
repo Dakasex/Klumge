@@ -36,6 +36,7 @@ let currentGameState = GAME_STATE.MENU;
  */
 function startRace(selectedCar) {
   currentGameState = GAME_STATE.RACE;
+  document.body.classList.remove('menu-active');
 
   // Initialize Web Audio Engine
   audioManager.init();
