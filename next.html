@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101c27">
+<title>KLUMGE NEXT — Babylon.js</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101c27;color:#edf6fb;font-family:Inter,system-ui,sans-serif}
+#renderCanvas{width:100%;height:100%;display:block;touch-action:none;outline:none}
+#hud{position:fixed;inset:0;pointer-events:none;padding:22px 26px;background:linear-gradient(180deg,rgba(5,14,22,.55),transparent 30%,transparent 72%,rgba(5,14,22,.42))}
+.brand{font-weight:900;letter-spacing:.18em;font-size:13px;color:#dcebf5}.brand span{color:#8ec5e8}
+#status{margin-top:7px;font-size:12px;color:#bfd0dc}#speed{position:absolute;right:28px;bottom:25px;font-size:30px;font-weight:800;text-shadow:0 2px 12px #000}#speed small{font-size:11px;color:#b9c9d4;letter-spacing:.15em}
+#help{position:absolute;left:26px;bottom:26px;color:#d0dde6;font-size:12px;line-height:1.7;text-shadow:0 2px 8px #000}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#101c27;z-index:5;font-size:13px;letter-spacing:.12em;color:#d8e9f4}
+#error{position:fixed;left:16px;right:16px;top:80px;padding:14px;background:#401d25;color:white;white-space:pre-wrap;display:none;z-index:10;font:12px/1.5 monospace}
+@media(max-width:700px){#hud{padding:16px}.brand{font-size:11px}#help{left:16px;bottom:16px;font-size:10px}#speed{right:16px;bottom:18px;font-size:24px}}
+</style>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+</head>
+<body>
+<canvas id="renderCanvas"></canvas>
+<div id="hud"><div class="brand">KLUMGE <span>NEXT</span> / BABYLON.JS</div><div id="status">Загрузка зимнего мира…</div><div id="help">WASD / стрелки — движение<br>Мышь — осмотр · R — вернуть машину<br>Браузерная экспериментальная сборка</div><div id="speed">0 <small>КМ/Ч</small></div></div>
+<div id="loading">СОЗДАЁМ ЗИМНИЙ МИР…</div><div id="error"></div>
+<script type="module" src="./src-next/main.js"></script>
+</body></html>
