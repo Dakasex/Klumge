@@ -163,10 +163,12 @@ async function boot() {
       button.addEventListener("lostpointercapture",release);
       button.addEventListener("contextmenu",e=>e.preventDefault());
     } else if(action==="reset"){
-      button.addEventListener("click",()=>keys.add("KeyR"));
-      button.addEventListener("pointerdown",()=>button.classList.add("active"));
-      button.addEventListener("pointerup",()=>{button.classList.remove("active");keys.delete("KeyR");});
-      button.addEventListener("pointercancel",()=>{button.classList.remove("active");keys.delete("KeyR");});
+      const press=e=>{e.preventDefault();keys.add("KeyR");button.classList.add("active");try{button.setPointerCapture(e.pointerId);}catch{}};
+      const release=e=>{e.preventDefault();keys.delete("KeyR");button.classList.remove("active");};
+      button.addEventListener("pointerdown",press);
+      button.addEventListener("pointerup",release);
+      button.addEventListener("pointercancel",release);
+      button.addEventListener("lostpointercapture",release);
     } else if(action==="camera"){
       button.addEventListener("click",()=>{
         camera.radius = camera.radius < 10 ? 16 : 8;
