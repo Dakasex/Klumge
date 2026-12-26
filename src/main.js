@@ -176,6 +176,15 @@ function startRace(selectedCar) {
   // 11. Trigger Race Start Countdown (3.. 2.. 1.. GO!)
   raceManager.startCountdown();
 
+  // C toggles between chase camera and the driver's seat inside the detailed VAZ cabin.
+  const onCameraKey = (event) => {
+    if (event.code !== 'KeyC' || event.repeat) return;
+    const mode = chaseCamera.toggleMode();
+    const cameraHint = document.getElementById('camera-mode-hint');
+    if (cameraHint) cameraHint.textContent = mode === 'cockpit' ? 'КАМЕРА: САЛОН' : 'КАМЕРА: СНАРУЖИ';
+  };
+  window.addEventListener('keydown', onCameraKey);
+
   // 12. Main Animation Loop Callback
   let previousTime = performance.now();
 
