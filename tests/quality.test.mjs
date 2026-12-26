@@ -140,6 +140,8 @@ test('KLUMGE NEXT city uses detailed facade atlases, street props and wet-road r
   assert.match(next, /wet asphalt microtexture/);
   assert.match(next, /oil slick puddle/);
   assert.match(next, /DefaultRenderingPipeline/);
+  assert.match(next, /freezeWorldMatrix\(\)/);
+  assert.match(next, /skipPointerMovePicking=true/);
   assert.match(next, /GlowLayer/);
   assert.match(next, /new B\.ParticleSystem\("night rain"/);
   assert.match(next, /rain\.emitter\.copyFrom\(activeCar\.position\)/);
@@ -153,6 +155,7 @@ test('KLUMGE NEXT M5 includes cabin and performance details', () => {
   assert.match(next, /M5 forged alloy spoke/);
   assert.match(next, /M5 wheel arch trim/);
   assert.match(next, /M5 LED headlight beam/);
+  assert.match(next, /new B\.ParticleSystem\("night rain"/);
   assert.match(next, /m5Root\.rotation\.y = 0/);
 });
 
