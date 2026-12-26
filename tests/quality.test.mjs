@@ -99,3 +99,12 @@ test('both snow shoulder strips use upward-facing triangle winding', () => {
   assert.match(track, /else shoulderIndices\.push/);
   assert.match(track, /side:THREE\.DoubleSide/);
 });
+
+test('KLUMGE NEXT includes reactive local AI traffic', () => {
+  const next = fs.readFileSync(path.join(root, 'src-next/main.js'), 'utf8');
+  assert.match(next, /function updateTrafficAI\(dt\)/);
+  assert.match(next, /trafficCars\.push\(makeTrafficCar\(i\)\)/);
+  assert.match(next, /updateTrafficAI\(dt\)/);
+  assert.match(next, /playerAhead/);
+  assert.match(next, /npc\.speed/);
+});
