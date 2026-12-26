@@ -421,10 +421,18 @@ async function boot() {
     m5RollingParts.push(tire,rim,hub,disc);
   }
   m5Root.position.set(0,0,0);
-  m5Root.rotation.y = Math.PI;
+  m5Root.rotation.y = 0;
   m5Root.setEnabled(true);
   const activeCar=m5Root;
   camera.lockedTarget=activeCar;
+  shadows.addShadowCaster(activeCar,true);
+  // Real forward-facing headlight cones follow the sedan body.
+  for(const side of [-1,1]){
+    const beam=new B.SpotLight("M5 LED headlight beam",new B.Vector3(side*.62,.92,-2.28),
+      new B.Vector3(side*.035,-.045,-1),.42,3.2,scene);
+    beam.parent=m5Root;beam.diffuse=new B.Color3(.58,.76,1);beam.specular=new B.Color3(.7,.82,1);
+    beam.intensity=2.1;beam.range=58;
+  }
 
   // Local traffic AI: vehicles cruise the boulevard, keep distance and react to the player.
   const trafficPaints=[new B.Color3(.16,.19,.22),new B.Color3(.42,.055,.035),new B.Color3(.58,.61,.63),new B.Color3(.12,.22,.19)];
@@ -464,7 +472,7 @@ async function boot() {
       const playerNear=Math.abs(npc.z-activeCar.position.z)<13&&Math.abs(npc.root.position.x-activeCar.position.x)<7;
       const lane=npc.lane+(playerNear?(npc.lane<0?-1.35:1.35):0);
       npc.root.position.x+=(roadCenterX(npc.z)+lane-npc.root.position.x)*(1-Math.exp(-1.7*dt));
-      npc.root.rotation.y=Math.atan2(roadCenterX(npc.z-1)-roadCenterX(npc.z+1),-2);
+      npc.root.rotation.y=0;
       npc.root.position.z=npc.z;
     }
   }
