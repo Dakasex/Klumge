@@ -377,8 +377,8 @@ async function boot() {
     for(const tree of forest){if(Math.abs(tree.position.z-activeCar.position.z)>430){tree.position.z=activeCar.position.z+(tree.position.z>activeCar.position.z?-720:720);}}
     const wheelSpin=speed*dt/.51;
     for(const part of m5RollingParts)part.rotation.x+=wheelSpin;
-    rearLamp.emissiveColor.set(.8,brake?.12:.018,brake?.008:.012);
-    trafficTail.emissiveColor.set(.8,brake?.11:.025,brake?.006:.012);
+    rearLamp.emissiveColor.set(.8,brake ? .12 : .018,brake ? .008 : .012);
+    trafficTail.emissiveColor.set(.8,brake ? .11 : .025,brake ? .006 : .012);
     speedEl.innerHTML=Math.round(Math.abs(speed)*3.6)+" <small>КМ/Ч</small>";
     if(elapsed>1)statusEl.textContent="KLUMGE NEXT · динамика шин и подвески · ИИ-трафик";
     scene.render();
