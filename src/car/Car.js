@@ -246,6 +246,9 @@ export function createCarMesh(config = {}) {
           const mats = Array.isArray(node.material) ? node.material : [node.material];
           for (const material of mats) {
             material.envMapIntensity = 1.15;
+            for (const texture of [material.map, material.normalMap, material.roughnessMap, material.metalnessMap, material.aoMap]) {
+              if (texture) texture.anisotropy = 8;
+            }
             if ('roughness' in material) material.roughness = Math.min(material.roughness ?? .6, .48);
           }
         }
