@@ -164,7 +164,7 @@ function animate(){
   if(Math.abs(longitudinal)<.7)yawRate*=Math.exp(-4*dt);
   car.rotation.y+=yawRate*dt;
   // Snow has limited lateral grip, so steering can produce a controlled slide.
-  const rearLock=handbrake?1:0; if(rearLock&&Math.abs(longitudinal)>2){lateral+=steer*longitudinal*.9*dt;longitudinal*=Math.exp(-2.8*dt)} lateral*=Math.exp(-((rearLock?.12:.67)+Math.abs(longitudinal)*(rearLock?.018:.075))*dt);
+  const rearLock=handbrake?1:0; if(rearLock&&Math.abs(longitudinal)>2){lateral+=steer*longitudinal*.9*dt;longitudinal*=Math.exp(-2.8*dt)} lateral*=Math.exp(-(((rearLock ? .12 : .67))+Math.abs(longitudinal)*((rearLock ? .018 : .075)))*dt);
   const nf=new THREE.Vector3(-Math.sin(car.rotation.y),0,-Math.cos(car.rotation.y));
   const nr=new THREE.Vector3(Math.cos(car.rotation.y),0,-Math.sin(car.rotation.y));
   vx=nf.x*longitudinal+nr.x*lateral;vz=nf.z*longitudinal+nr.z*lateral;
