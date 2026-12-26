@@ -64,7 +64,24 @@ async function boot() {
     if(emissive){m.emissiveColor=emissive;}
     return m;
   };
-  const asphalt=mat("rain soaked asphalt",new B.Color3(.018,.026,.043),.19,.48);
+  const asphalt=mat("rain soaked asphalt",new B.Color3(.018,.026,.043),.24,.32);
+  const asphaltTex=new B.DynamicTexture("wet asphalt microtexture",{width:1024,height:1024},scene,false);
+  const asphaltCtx=asphaltTex.getContext();
+  asphaltCtx.fillStyle="#151d29";asphaltCtx.fillRect(0,0,1024,1024);
+  for(let n=0;n<18000;n++){
+    const x=(n*197)%1024,y=(n*431)%1024;
+    const v=18+(n*13)%32;
+    asphaltCtx.fillStyle="rgba("+v+","+Math.floor(v*1.12)+","+Math.floor(v*1.35)+","+(.08+(n%5)*.025)+")";
+    asphaltCtx.fillRect(x,y,1+(n%3),1+(n%2));
+  }
+  for(let n=0;n<42;n++){
+    const x=(n*251)%1024,y=(n*317)%1024;
+    asphaltCtx.strokeStyle="rgba(90,125,155,.12)";asphaltCtx.lineWidth=1+(n%3);
+    asphaltCtx.beginPath();asphaltCtx.moveTo(x,y);asphaltCtx.lineTo(x+12+(n%11)*4,y+2+(n%9)*3);asphaltCtx.stroke();
+  }
+  asphaltTex.uScale=2;asphaltTex.vScale=28;asphaltTex.update(false);
+  asphalt.albedoTexture=asphaltTex;asphalt.bumpTexture=asphaltTex;
+  asphalt.bumpTexture.level=.18;
   const concrete=mat("dark city concrete",new B.Color3(.075,.09,.12),.88,.08);
   const sidewalkMat=mat("wet sidewalk",new B.Color3(.095,.12,.15),.3,.24);
   const buildingMats=[
@@ -354,6 +371,37 @@ async function boot() {
     part("M5 tail light",.5,.14,.12,x,.94,2.34,rearLamp);
     part("M5 mirror",.22,.13,.27,x*1.35,1.48,-.48,paint);
   }
+  // Coachwork details: glass seals, door shut-lines, air intakes, brake hardware and cabin.
+  for(const side of [-1,1]){
+    part("M5 side skirt",.16,.22,3.55,side*1.0,.48,0,chrome);
+    part("M5 front side intake",.08,.32,.54,side*1.015,.82,-1.62,glass);
+    part("M5 rear side vent",.08,.26,.38,side*1.02,.8,1.05,glass);
+    part("M5 door handle",.035,.09,.38,side*1.025,1.04,.12,chrome);
+    part("M5 mirror indicator",.04,.045,.18,side*1.35,1.51,-.49,lamp);
+    part("M5 window belt trim",.035,.055,1.7,side*.84,1.13,.12,chrome);
+    part("M5 front bumper intake",.48,.24,.08,side*.69,.62,-2.36,glass);
+    part("M5 rear reflector",.32,.07,.07,side*.72,.65,2.34,rearLamp);
+    part("M5 exhaust surround",.34,.16,.12,side*.67,.48,2.38,chrome);
+    // Seats and headrests are visible through the dark glazing.
+    const seat=part("M5 sport seat",.48,.72,.48,side*.43,1.15,.42,rubber);
+    seat.rotation.x=-.08;
+    part("M5 seat headrest",.4,.28,.22,side*.43,1.58,.48,glass);
+    part("M5 seat cushion",.48,.16,.52,side*.43,.91,.2,paint);
+  }
+  part("M5 dashboard",1.38,.2,.34,0,1.34,-.53,rubber);
+  part("M5 center console",.42,.16,.9,0,1.02,.02,glass);
+  part("M5 steering column",.08,.08,.42,-.42,1.36,-.43,chrome);
+  const steeringWheel=B.MeshBuilder.CreateTorus("M5 steering wheel",{diameter:.48,thickness:.045,tessellation:24},scene);
+  steeringWheel.parent=m5Root;steeringWheel.position.set(-.42,1.43,-.65);steeringWheel.rotation.x=Math.PI/2;steeringWheel.material=chrome;
+  part("M5 infotainment screen",.52,.3,.045,0,1.48,-.56,neonCyan);
+  part("M5 rear diffuser center",1.1,.18,.32,0,.46,2.34,glass);
+  for(let fin=0;fin<5;fin++)part("M5 diffuser fin",.055,.16,.42,-.46+fin*.23,.43,2.32,chrome);
+  for(const side of [-1,1]){
+    const arch=B.MeshBuilder.CreateTorus("M5 wheel arch trim",{diameter:1.13,thickness:.055,tessellation:32},scene);
+    arch.parent=m5Root;arch.position.set(side*1.005,.55,-1.48);arch.rotation.y=Math.PI/2;arch.material=chrome;
+    const archRear=B.MeshBuilder.CreateTorus("M5 rear wheel arch trim",{diameter:1.13,thickness:.055,tessellation:32},scene);
+    archRear.parent=m5Root;archRear.position.set(side*1.005,.55,1.48);archRear.rotation.y=Math.PI/2;archRear.material=chrome;
+  }
   const m5RollingParts=[];
   for(const x of [-1,1]) for(const z of [-1.48,1.48]){
     const tire=B.MeshBuilder.CreateCylinder("M5 performance tire",{height:.28,diameter:1.02,tessellation:32},scene);
@@ -362,7 +410,15 @@ async function boot() {
     rim.parent=m5Root; rim.rotation.z=Math.PI/2; rim.position.set(x*1.015,.52,z); rim.material=chrome;
     const hub=B.MeshBuilder.CreateCylinder("M5 wheel hub",{height:.31,diameter:.18,tessellation:16},scene);
     hub.parent=m5Root; hub.rotation.z=Math.PI/2; hub.position.set(x*1.02,.52,z); hub.material=glass;
-    m5RollingParts.push(tire,rim,hub);
+    const disc=B.MeshBuilder.CreateCylinder("M5 ventilated brake disc",{height:.08,diameter:.72,tessellation:32},scene);
+    disc.parent=m5Root;disc.rotation.z=Math.PI/2;disc.position.set(x*.98,.52,z);disc.material=chrome;
+    const caliper=part("M5 brake caliper",.12,.34,.2,x*1.04,.57,z-.22,neonGold);
+    for(let spoke=0;spoke<10;spoke++){
+      const bar=part("M5 forged alloy spoke",.055,.045,.25,x*1.025,.52,z,chrome);
+      bar.rotation.x=spoke*Math.PI/5;
+      m5RollingParts.push(bar);
+    }
+    m5RollingParts.push(tire,rim,hub,disc);
   }
   m5Root.position.set(0,0,0);
   m5Root.rotation.y = Math.PI;
