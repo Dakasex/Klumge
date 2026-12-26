@@ -292,8 +292,8 @@ export class PhysicsManager {
     this.carBody = new CANNON.Body({
       mass: 1000,
       material: this.carMaterial,
-      linearDamping: 0.15,
-      angularDamping: 0.6
+      linearDamping: 0.06,
+      angularDamping: 0.12
     });
 
     // Add shape offset slightly up so center of mass is near chassis floor
