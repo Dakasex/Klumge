@@ -10,6 +10,16 @@ export class InputController {
     this.wheelAngle=0;
     this.lastPointerAngle=0;
     this.touchButtons=[];
+    this.releaseAll = () => {
+      for (const { key } of this.touchButtons) this.keys[key] = false;
+      this.wheelPointer = null;
+      this.wheelAngle = 0;
+      this.keys.left = false;
+      this.keys.right = false;
+      if (this.wheel) this.wheel.style.transform = 'rotate(0deg)';
+    };
+    window.addEventListener('blur', this.releaseAll);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.releaseAll(); });
     if(this.wheel){
       this.wheel.addEventListener('pointerdown',e=>{
         this.wheelPointer=e.pointerId;
@@ -34,10 +44,14 @@ export class InputController {
     }
     document.querySelectorAll('[data-control]').forEach(button=>{
       const key=button.dataset.control;
-      const down=e=>{if(e.cancelable)e.preventDefault();this.keys[key]=true;};
+      const down=e=>{
+        if(e.cancelable)e.preventDefault();
+        this.keys[key]=true;
+        if(button.setPointerCapture && e.pointerId !== undefined) button.setPointerCapture(e.pointerId);
+      };
       const up=e=>{if(e&&e.cancelable)e.preventDefault();this.keys[key]=false;};
       button.addEventListener('pointerdown',down);
-      ['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(ev=>button.addEventListener(ev,up));
+      ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>button.addEventListener(ev,up));
       this.touchButtons.push({button,key,up});
     });
   }
@@ -59,6 +73,7 @@ export class InputController {
     }
   }
   onKeyDown(e){
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
     switch(e.code){
       case 'KeyW':case 'ArrowUp':this.keys.forward=true;break;
       case 'KeyS':case 'ArrowDown':this.keys.backward=true;break;
@@ -81,5 +96,6 @@ export class InputController {
   destroy(){
     window.removeEventListener('keydown',this.onKeyDown);
     window.removeEventListener('keyup',this.onKeyUp);
+    window.removeEventListener('blur',this.releaseAll);
   }
 }
