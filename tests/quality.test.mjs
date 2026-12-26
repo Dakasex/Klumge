@@ -88,3 +88,10 @@ test('winter environment and road shoulders are part of the world', () => {
   assert.match(track, /Soft raised snow shoulders/);
   assert.match(track, /shoulderGeo\.computeVertexNormals\(\)/);
 });
+
+test('both snow shoulder strips use upward-facing triangle winding', () => {
+  const track = fs.readFileSync(path.join(root, 'src/scene/track.js'), 'utf8');
+  assert.match(track, /if\(sign<0\) shoulderIndices\.push/);
+  assert.match(track, /else shoulderIndices\.push/);
+  assert.match(track, /side:THREE\.DoubleSide/);
+});
