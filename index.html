@@ -165,7 +165,12 @@ if(THREE.GLTFLoader){
   console.error('GLTFLoader не загрузился; используется резервная машина.');
 }
 // Independent headlight rig stays active when the imported GLTF replaces the fallback body.
-const headlightTargets=[],headlights=[];
+const headlightTargets=[],headlights=[],tailLamps=[];
+const tailLampMaterials=[];
+for(let side of [-.72,.72]){
+ const lens=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),new THREE.MeshBasicMaterial({color:0x65101a}));
+ scene.add(lens);tailLamps.push(lens);tailLampMaterials.push(lens.material);
+}
 for(let side of [-.72,.72]){
  const lamp=new THREE.SpotLight(0xdceeff,0,72,.34,.48,1.4);
  lamp.castShadow=false;
@@ -174,7 +179,7 @@ for(let side of [-.72,.72]){
  lamp.target=target;
  headlights.push(lamp);headlightTargets.push(target);
 }
-let suspensionY=0,suspensionVelocity=0;
+let suspensionY=0,suspensionVelocity=0,impactShake=0;
 const snow=new THREE.Group();scene.add(snow);const flakes=[];for(let i=0;i<280;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.035,5,5),new THREE.MeshBasicMaterial({color:0xffffff}));f.position.set((Math.random()-.5)*50,Math.random()*18,-Math.random()*130);snow.add(f);flakes.push(f)}
 const keys={left:false,right:false,gas:false,brake:false,handbrake:false};let speed=0,steer=0,started=false,mode=0;let raceStart=0,elapsed=0;let audioCtx=null,engineOsc=null,engineGain=null;const skidMarks=[];const skidMat=new THREE.MeshBasicMaterial({color:0x303943,transparent:true,opacity:.42,depthWrite:false});const skidGroup=new THREE.Group();scene.add(skidGroup);let lastSkid=0;
 let vx=0,vz=0,yawRate=0,bodyRoll=0,bodyPitch=0;
@@ -227,7 +232,7 @@ function animate(){
    if(!obstacle.visible)continue;
    const b=new THREE.Box3().setFromObject(obstacle);
    if(car.position.x>b.min.x-1.25&&car.position.x<b.max.x+1.25&&car.position.z>b.min.z-2.2&&car.position.z<b.max.z+2.2&&b.max.y>.35){
-    car.position.x=oldPos.x;car.position.z=oldPos.z;vx*=-.22;vz*=-.22;yawRate*=.35;break;
+    car.position.x=oldPos.x;car.position.z=oldPos.z;impactShake=Math.min(1,Math.hypot(vx,vz)/22);vx*=-.22;vz*=-.22;yawRate*=.35;break;
    }
   }
   if(Math.abs(car.position.x)>185||Math.abs(car.position.z)>185){car.position.x=THREE.MathUtils.clamp(car.position.x,-185,185);car.position.z=THREE.MathUtils.clamp(car.position.z,-185,185);vx*=.25;vz*=.25}
@@ -250,6 +255,13 @@ function animate(){
  }
 if(mode===0){const target=car.localToWorld(new THREE.Vector3(0,3.0,7.2));camera.position.lerp(target,1-Math.exp(-5*dt));const aim=car.localToWorld(new THREE.Vector3(0,1.0,-5.5));camera.lookAt(aim)}else if(mode===1){const eye=car.localToWorld(new THREE.Vector3(-.48,1.58,.05));const look=car.localToWorld(new THREE.Vector3(-.48,1.45,-35));camera.position.lerp(eye,1-Math.exp(-9*dt));camera.lookAt(look)}else{const hood=car.localToWorld(new THREE.Vector3(0,1.95,-1.15));const look=car.localToWorld(new THREE.Vector3(0,1.3,-32));camera.position.lerp(hood,1-Math.exp(-9*dt));camera.lookAt(look)}
 // Headlamps follow the car in world space in every camera mode.
+impactShake*=Math.exp(-5.5*dt);
+for(let i=0;i<tailLamps.length;i++){
+ const side=i===0?-.72:.72;
+ const p=car.localToWorld(new THREE.Vector3(side,.91,2.25));
+ tailLamps[i].position.copy(p);
+ tailLampMaterials[i].color.set(keys.brake?0xff1728:0x65101a);
+}
 for(let i=0;i<headlights.length;i++){
  const side=i===0?-.72:.72;
  const origin=car.localToWorld(new THREE.Vector3(side,.98,-2.28));
@@ -258,7 +270,7 @@ for(let i=0;i<headlights.length;i++){
  headlightTargets[i].position.copy(destination);
  headlights[i].intensity=started?68:0;
 }
-renderer.render(scene,camera)}
+camera.position.x+=(Math.random()-.5)*impactShake*.24;camera.position.y+=(Math.random()-.5)*impactShake*.18;renderer.render(scene,camera)}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5))});
 }catch(e){err.style.display='block';err.textContent='Ошибка 3D: '+(e&&e.message?e.message:'не удалось запустить графику');}
