@@ -11,7 +11,6 @@ export function createWinterVillage(scene) {
     roughness: 0.28, metalness: 0
   });
   const blackGlass = new THREE.MeshStandardMaterial({ color: 0x18232a, roughness: 0.18, metalness: 0.25 });
-  const warmLamp = new THREE.PointLight(0xffb66b, 9, 17, 2);
   const dummy = new THREE.Object3D();
 
   function cabin(x, z, scale, variant) {
@@ -60,8 +59,6 @@ export function createWinterVillage(scene) {
     const chimneyCap = new THREE.Mesh(new THREE.BoxGeometry(.95, .18, .95), snow);
     chimneyCap.position.set(2.15, 5.83, 1.4); group.add(chimneyCap);
 
-    const lamp = new THREE.PointLight(0xffb66b, 8, 16, 2);
-    lamp.position.set(0, 2.4, -4.4); group.add(lamp);
     scene.add(group);
 
     // Snow berm and stacked firewood make the cabins sit in the landscape.
