@@ -306,7 +306,7 @@ async function boot() {
   function sampleSuspension(){
     let total=0,hits=0;
     for(const [x,z] of wheelOffsets){
-      const p=activeCar.position.add(new B.Vector3(x,1.45,z));
+      const p=activeCar.position.clone().add(new B.Vector3(x,1.45,z));
       suspensionRay.origin.copyFrom(p);
       const hit=scene.pickWithRay(suspensionRay,m=>rayGround.includes(m),false);
       if(hit?.hit&&hit.pickedPoint){total+=Math.max(0,1.45-hit.distance-.48);hits++;}
@@ -331,10 +331,10 @@ async function boot() {
     // Engine, brake and rolling resistance.
     speed+=(throttle?9.2:0)*dt;
     if(brake)speed-=Math.sign(speed||1)*Math.min(Math.abs(speed),19*dt);
-    speed*=Math.exp(-((throttle||brake)?.22:.62)*dt);
+    speed*=Math.exp(-((throttle||brake) ? .22 : .62)*dt);
     speed=B.Scalar.Clamp(speed,-9,43);
     // Lateral tyre grip fades with speed, allowing controllable winter slides.
-    lateralSpeed+=(-lateralSpeed*(brake?.75:2.4))*dt;
+    lateralSpeed+=(-lateralSpeed*(brake ? .75 : 2.4))*dt;
     const slipGrip=B.Scalar.Clamp(1-Math.abs(speed)/62,.28,1);
     lateralSpeed*=Math.exp(-slipGrip*1.35*dt);
     const wheelbase=2.72, maxAngle=.48;
@@ -345,7 +345,7 @@ async function boot() {
     activeCar.position.addInPlace(velocity.scale(dt));
     // Four suspension ray samples drive spring/damper heave and visual pitch/roll.
     const compression=sampleSuspension();
-    const targetHeave=B.Scalar.Clamp(compression-.45,-.16,.22);
+    const targetHeave=B.Scalar.Clamp(compression,-.12,.18);
     const springAccel=(targetHeave-bodyHeave)*42-bodyHeaveVelocity*9.5;
     bodyHeaveVelocity+=springAccel*dt;bodyHeave+=bodyHeaveVelocity*dt;
     const accelPitch=throttle?-.045:brake?.095:0;
