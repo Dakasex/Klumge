@@ -53,7 +53,7 @@ export class CarController {
     ];
   }
 
-  _torqueAt(rpm) {
+  syncVisual() {\n    if (!this.carBody || !this.carMesh) return;\n    this.carMesh.position.copy(this.carBody.position);\n    this.carMesh.quaternion.copy(this.carBody.quaternion);\n  }\n\n  _torqueAt(rpm) {
     const c=this.engineTorque;
     if(rpm<=c[0][0])return c[0][1];
     for(let i=1;i<c.length;i++){
