@@ -87,17 +87,28 @@ function startWorld() {
   speed.textContent = '0 км/ч';
   info.appendChild(speed);
 
+  // A fixed 120 Hz simulation keeps steering and tyre response consistent at 30/60/120+ FPS.
+  const FIXED_STEP = 1 / 120;
+  const MAX_FRAME_DELTA = 0.1;
+  const MAX_STEPS_PER_FRAME = 12;
   let previous = performance.now();
+  let accumulator = 0;
   registerAnimateCallback(() => {
     const now = performance.now();
-    const dt = Math.min((now-previous)/1000, .05);
+    const frameDt = Math.min(Math.max((now - previous) / 1000, 0), MAX_FRAME_DELTA);
     previous = now;
-    input.update(dt);
-    physics.update(dt);
-    driver.update(dt);
-    cameraRig.update(dt);
-    snowUpdate(dt, carObj.mesh.position);
-    villageUpdate(dt);
+    input.update(frameDt);
+    accumulator = Math.min(accumulator + frameDt, FIXED_STEP * MAX_STEPS_PER_FRAME);
+    let steps = 0;
+    while (accumulator >= FIXED_STEP && steps < MAX_STEPS_PER_FRAME) {
+      physics.update(FIXED_STEP);
+      driver.update(FIXED_STEP);
+      accumulator -= FIXED_STEP;
+      steps++;
+    }
+    cameraRig.update(frameDt);
+    snowUpdate(frameDt, carObj.mesh.position);
+    villageUpdate(frameDt);
     audioManager.update(Math.abs(driver.forwardSpeed)*3.6, input.keys.forward, driver.isDrifting, false);
     speed.textContent = Math.round(Math.abs(driver.forwardSpeed)*3.6) + ' км/ч';
     const nightFactor = (Math.sin(now*.000035)+1)/2;
