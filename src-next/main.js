@@ -126,24 +126,7 @@ async function boot() {
   snow.direction1=new B.Vector3(-.2,-1,-.1); snow.direction2=new B.Vector3(.2,-1,.1);
   snow.minEmitPower=.2; snow.maxEmitPower=.8; snow.start();
 
-  // Load the existing credited VAZ-2107 GLTF asset without replacing its source files.
-  statusEl.textContent = "Загрузка модели ВАЗ-2107…";
-  const imported = await B.SceneLoader.ImportMeshAsync("", "./model/", "vaz2107.gltf", scene);
-  const carRoot = new B.TransformNode("vaz2107Root",scene);
-  imported.meshes.forEach(mesh => { if(mesh.parent===null){mesh.parent=carRoot;} });
-  carRoot.rotation.y = Math.PI;
-  const bounds = carRoot.getHierarchyBoundingVectors(true);
-  const size = bounds.max.subtract(bounds.min);
-  const scale = 4.25 / Math.max(size.x,size.z);
-  carRoot.scaling.setAll(scale);
-  const scaledBounds = carRoot.getHierarchyBoundingVectors(true);
-  carRoot.position.y -= scaledBounds.min.y;
-  carRoot.position.z = 0;
-  carRoot.position.x = 0;
-  imported.meshes.forEach(mesh=>{if(mesh.getTotalVertices()>0){shadows.addShadowCaster(mesh,true);mesh.receiveShadows=true;}});
-  camera.lockedTarget = carRoot;
-
-  // Second selectable vehicle: a detailed procedural M5-inspired sports sedan.
+  // Player vehicle: a detailed procedural M5-inspired sports sedan.
   const m5Root = new B.TransformNode("m5SportsSedan", scene);
   const paint = new B.PBRMaterial("m5DeepBluePaint", scene);
   paint.albedoColor = new B.Color3(.025,.105,.28); paint.metallic = .72; paint.roughness = .24;
@@ -192,20 +175,9 @@ async function boot() {
   }
   m5Root.position.set(0,0,0);
   m5Root.rotation.y = Math.PI;
-  m5Root.setEnabled(false);
-  let activeCar=carRoot;
-  let vehicleIndex=0;
-  const vehicleButton=document.querySelector('[data-control="vehicle"]');
-  if(vehicleButton) vehicleButton.addEventListener("click",()=>{
-    vehicleIndex=1-vehicleIndex;
-    carRoot.setEnabled(vehicleIndex===0);
-    m5Root.setEnabled(vehicleIndex===1);
-    activeCar=vehicleIndex===0?carRoot:m5Root;
-    activeCar.position.set(0,0,0);
-    yaw=0; speed=0;
-    camera.lockedTarget=activeCar;
-    vehicleButton.innerHTML=vehicleIndex===0?"ВАЗ<br><small>АВТО</small>":"M5<br><small>АВТО</small>";
-  });
+  m5Root.setEnabled(true);
+  const activeCar=m5Root;
+  camera.lockedTarget=activeCar;
 
   // Local traffic AI: vehicles follow the road, keep distance and react to the player.
   const trafficPaints=[new B.Color3(.16,.19,.22),new B.Color3(.42,.055,.035),new B.Color3(.58,.61,.63),new B.Color3(.12,.22,.19)];
