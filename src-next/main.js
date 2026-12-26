@@ -406,7 +406,7 @@ async function boot() {
   const fallbackWinterMeshes=new Set(scene.meshes);
   try{
     const winterRoot="./assets/winterplayground/";
-    for(const file of ["winterplayground_core.glb","winterplayground_roadside.glb","winterplayground_forest.glb","winterplayground_props.glb"]){
+    for(const file of ["winterplayground_ground.glb","winterplayground_roads_1.glb","winterplayground_roads_2.glb","winterplayground_roads_3.glb","winterplayground_roads_4.glb","winterplayground_roadside.glb","winterplayground_forest_1.glb","winterplayground_forest_2.glb","winterplayground_props_1.glb","winterplayground_props_2.glb"]){
       await B.SceneLoader.AppendAsync(winterRoot,file,scene);
     }
     winterMapGroundMeshes=scene.meshes.filter(mesh=>!fallbackWinterMeshes.has(mesh)&&mesh.getTotalVertices()>0);
