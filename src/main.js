@@ -102,7 +102,8 @@ function startWorld() {
     let steps = 0;
     while (accumulator >= FIXED_STEP && steps < MAX_STEPS_PER_FRAME) {
       driver.update(FIXED_STEP);
-      physics.update(FIXED_STEP);\n      driver.syncVisual();
+      physics.update(FIXED_STEP);
+      driver.syncVisual();
       accumulator -= FIXED_STEP;
       steps++;
     }
