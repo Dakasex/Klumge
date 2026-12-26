@@ -141,7 +141,7 @@ async function boot() {
   carRoot.position.z = 0;
   carRoot.position.x = 0;
   imported.meshes.forEach(mesh=>{if(mesh.getTotalVertices()>0){shadows.addShadowCaster(mesh,true);mesh.receiveShadows=true;}});
-  camera.lockedTarget = activeCar;
+  camera.lockedTarget = carRoot;
 
   // Second selectable vehicle: a detailed procedural M5-inspired sports sedan.
   const m5Root = new B.TransformNode("m5SportsSedan", scene);
@@ -189,6 +189,7 @@ async function boot() {
     hub.parent=m5Root; hub.rotation.z=Math.PI/2; hub.position.set(x*1.02,.52,z); hub.material=glass;
   }
   m5Root.position.set(0,0,0);
+  m5Root.rotation.y = Math.PI;
   m5Root.setEnabled(false);
   let activeCar=carRoot;
   let vehicleIndex=0;
@@ -274,7 +275,7 @@ async function boot() {
     camera.lockedTarget = activeCar;
     camera.alpha = B.Scalar.Lerp(camera.alpha, Math.PI/2+yaw, 1-Math.exp(-3.2*dt));
     snow.emitter.copyFrom(activeCar.position);
-    for(const tree of forest){if(Math.abs(tree.position.z-carRoot.position.z)>430){tree.position.z=carRoot.position.z+(tree.position.z>carRoot.position.z?-720:720);}}
+    for(const tree of forest){if(Math.abs(tree.position.z-activeCar.position.z)>430){tree.position.z=activeCar.position.z+(tree.position.z>activeCar.position.z?-720:720);}}
     speedEl.innerHTML = Math.round(Math.abs(speed)*3.6)+" <small>КМ/Ч</small>";
     if(elapsed>1) statusEl.textContent = "Babylon.js · ВАЗ-2107 загружена · свободное движение";
     scene.render();
