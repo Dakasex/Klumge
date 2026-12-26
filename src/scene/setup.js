@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 export function createSceneSetup(canvas) {
   // Check WebGL Availability
@@ -38,7 +42,14 @@ export function createSceneSetup(canvas) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.12;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  // Cinematic highlight roll-off: subtle bloom only on lamps, headlights and bright snow.
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.24, 0.55, 0.86));
+  composer.addPass(new OutputPass());
 
   // 4. Orbit Controls (Disabled by default so ChaseCamera has full control)
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -56,7 +67,9 @@ export function createSceneSetup(canvas) {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    composer.setSize(window.innerWidth, window.innerHeight);
+    composer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
   }
 
   window.addEventListener('resize', onWindowResize);
@@ -75,7 +88,7 @@ export function createSceneSetup(canvas) {
     for (let i = 0; i < animateCallbacks.length; i++) {
       animateCallbacks[i](time);
     }
-    renderer.render(scene, camera);
+    composer.render();
   });
 
   return {
@@ -83,6 +96,7 @@ export function createSceneSetup(canvas) {
     camera,
     renderer,
     controls,
+    composer,
     registerAnimateCallback
   };
 }
