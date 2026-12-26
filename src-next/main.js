@@ -205,6 +205,50 @@ async function boot() {
     vehicleButton.innerHTML=vehicleIndex===0?"ВАЗ<br><small>АВТО</small>":"M5<br><small>АВТО</small>";
   });
 
+  // Local traffic AI: vehicles follow the road, keep distance and react to the player.
+  const trafficPaints=[new B.Color3(.16,.19,.22),new B.Color3(.42,.055,.035),new B.Color3(.58,.61,.63),new B.Color3(.12,.22,.19)];
+  const trafficCars=[];
+  const trafficRubber=new B.StandardMaterial("trafficRubber",scene);trafficRubber.diffuseColor=new B.Color3(.018,.02,.023);
+  const trafficGlass=new B.StandardMaterial("trafficGlass",scene);trafficGlass.diffuseColor=new B.Color3(.025,.045,.06);
+  const trafficHead=new B.StandardMaterial("trafficHeadlamps",scene);trafficHead.emissiveColor=new B.Color3(.85,.9,1);
+  const trafficTail=new B.StandardMaterial("trafficTailLamps",scene);trafficTail.emissiveColor=new B.Color3(.8,.025,.012);
+  const roadCenterX=z=>{const i=(360-z)/3;return Math.sin(i*.027)*32+Math.sin(i*.009)*18;};
+  function makeTrafficCar(index){
+    const root=new B.TransformNode("AI traffic car "+index,scene);
+    const paintMat=new B.StandardMaterial("traffic paint "+index,scene);paintMat.diffuseColor=trafficPaints[index%trafficPaints.length];
+    const box=(name,w,h,d,x,y,z,mat)=>{const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.parent=root;m.position.set(x,y,z);m.material=mat;return m;};
+    box("traffic body",1.82,.52,4.15,0,.68,0,paintMat);
+    box("traffic hood",1.76,.16,1.15,0,1,-1.38,paintMat);
+    box("traffic roof",1.48,.15,1.72,0,1.48,.02,paintMat);
+    box("traffic windshield",1.43,.48,.1,0,1.24,-.82,trafficGlass);
+    box("traffic rear glass",1.43,.43,.1,0,1.23,.91,trafficGlass);
+    for(const side of [-1,1]){
+      box("traffic side window",.07,.42,1.5,side*.75,1.24,.04,trafficGlass);
+      box("traffic headlight",.36,.12,.08,side*.58,.91,-2.09,trafficHead);
+      box("traffic tail light",.34,.12,.08,side*.59,.9,2.09,trafficTail);
+      for(const z of [-1.35,1.35]){const wheel=B.MeshBuilder.CreateCylinder("traffic wheel",{height:.2,diameter:.78,tessellation:16},scene);wheel.parent=root;wheel.rotation.z=Math.PI/2;wheel.position.set(side*.91,.43,z);wheel.material=trafficRubber;}
+    }
+    const startZ=270-index*82,lane=index%2===0?-3.2:3.2;
+    root.position.set(roadCenterX(startZ)+lane,0,startZ);
+    return {root,z:startZ,lane,speed:10.5+(index%4)*1.6,targetSpeed:10.5+(index%4)*1.6,index};
+  }
+  for(let i=0;i<6;i++)trafficCars.push(makeTrafficCar(i));
+  function updateTrafficAI(dt){
+    for(const npc of trafficCars){
+      const playerAhead=activeCar.position.z<npc.z&&npc.z-activeCar.position.z<30&&Math.abs(activeCar.position.x-roadCenterX(npc.z))<8;
+      let blocked=false;
+      for(const other of trafficCars){if(other===npc)continue;if(other.z<npc.z&&npc.z-other.z<22&&Math.abs(other.root.position.x-npc.root.position.x)<5){blocked=true;break;}}
+      const target=playerAhead||blocked?Math.max(3.5,npc.targetSpeed*.38):npc.targetSpeed;
+      npc.speed+=(target-npc.speed)*(1-Math.exp(-(target<npc.speed?2.8:.65)*dt));
+      npc.z-=npc.speed*dt;if(npc.z< -355)npc.z=355;
+      const playerNear=Math.abs(npc.z-activeCar.position.z)<13&&Math.abs(npc.root.position.x-activeCar.position.x)<7;
+      const lane=npc.lane+(playerNear?(npc.lane<0?-1.35:1.35):0);
+      npc.root.position.x+=(roadCenterX(npc.z)+lane-npc.root.position.x)*(1-Math.exp(-1.7*dt));
+      npc.root.rotation.y=Math.atan2(roadCenterX(npc.z-1)-roadCenterX(npc.z+1),-2);
+      npc.root.position.z=npc.z;
+    }
+  }
+
   // Prototype driving controls. This is intentionally a first migration milestone,
   // not the final suspension/tyre simulation; full vehicle physics is the next stage.
   const keys = new Set();
@@ -255,6 +299,7 @@ async function boot() {
   let elapsed=0;
   engine.runRenderLoop(()=>{
     const dt=Math.min(clock.getDelta(),.05); elapsed+=dt;
+    updateTrafficAI(dt);
     const throttle=keys.has("KeyW")||keys.has("ArrowUp");
     const brake=keys.has("KeyS")||keys.has("ArrowDown");
     const left=keys.has("KeyA")||keys.has("ArrowLeft");
@@ -277,7 +322,7 @@ async function boot() {
     snow.emitter.copyFrom(activeCar.position);
     for(const tree of forest){if(Math.abs(tree.position.z-activeCar.position.z)>430){tree.position.z=activeCar.position.z+(tree.position.z>activeCar.position.z?-720:720);}}
     speedEl.innerHTML = Math.round(Math.abs(speed)*3.6)+" <small>КМ/Ч</small>";
-    if(elapsed>1) statusEl.textContent = "Babylon.js · ВАЗ-2107 загружена · свободное движение";
+    if(elapsed>1) statusEl.textContent = "KLUMGE NEXT · ИИ-трафик активен · свободная езда";
     scene.render();
   });
   window.addEventListener("resize",()=>engine.resize());
