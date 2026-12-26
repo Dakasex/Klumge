@@ -1,38 +1,14 @@
 import * as THREE from 'three';
 
 export function setupLighting(scene) {
-  // 1. Hemisphere Light (Realistic sky color & ground bounce reflection)
-  const hemiLight = new THREE.HemisphereLight(0xddeeff, 0x334422, 0.6);
-  hemiLight.position.set(0, 500, 0);
-  scene.add(hemiLight);
-
-  // 2. Ambient Light (Base illumination)
-  const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
-  scene.add(ambientLight);
-
-  // 3. Directional Sunlight (Casts dynamic realistic shadows)
-  const dirLight = new THREE.DirectionalLight(0xfff5ea, 1.3);
-  dirLight.position.set(200, 300, 150);
-  dirLight.castShadow = true;
-
-  // Shadow Map Configuration for clear track & barrier shadows
-  dirLight.shadow.mapSize.width = 2048;
-  dirLight.shadow.mapSize.height = 2048;
-  dirLight.shadow.camera.near = 10;
-  dirLight.shadow.camera.far = 1000;
-  
-  const d = 350;
-  dirLight.shadow.camera.left = -d;
-  dirLight.shadow.camera.right = d;
-  dirLight.shadow.camera.top = d;
-  dirLight.shadow.camera.bottom = -d;
-  dirLight.shadow.bias = -0.0005;
-
-  scene.add(dirLight);
-
-  return {
-    dirLight,
-    hemiLight,
-    ambientLight
-  };
+  const hemiLight=new THREE.HemisphereLight(0xdceaf3,0x35424a,1.05);
+  hemiLight.position.set(0,400,0);scene.add(hemiLight);
+  const ambientLight=new THREE.AmbientLight(0xb9cbd8,.34);scene.add(ambientLight);
+  const sun=new THREE.DirectionalLight(0xd8e8f3,.72);
+  sun.position.set(-140,210,-90);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);
+  sun.shadow.camera.near=5;sun.shadow.camera.far=650;
+  const d=240;sun.shadow.camera.left=-d;sun.shadow.camera.right=d;sun.shadow.camera.top=d;sun.shadow.camera.bottom=-d;
+  sun.shadow.bias=-.00035;sun.shadow.normalBias=.025;scene.add(sun);
+  return {dirLight:sun,hemiLight,ambientLight};
 }
