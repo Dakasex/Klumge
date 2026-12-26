@@ -141,7 +141,68 @@ async function boot() {
   carRoot.position.z = 0;
   carRoot.position.x = 0;
   imported.meshes.forEach(mesh=>{if(mesh.getTotalVertices()>0){shadows.addShadowCaster(mesh,true);mesh.receiveShadows=true;}});
-  camera.lockedTarget = carRoot;
+  camera.lockedTarget = activeCar;
+
+  // Second selectable vehicle: a detailed procedural M5-inspired sports sedan.
+  const m5Root = new B.TransformNode("m5SportsSedan", scene);
+  const paint = new B.PBRMaterial("m5DeepBluePaint", scene);
+  paint.albedoColor = new B.Color3(.025,.105,.28); paint.metallic = .72; paint.roughness = .24;
+  const glass = new B.PBRMaterial("m5Glass", scene);
+  glass.albedoColor = new B.Color3(.018,.035,.052); glass.metallic = .25; glass.roughness = .12;
+  const rubber = new B.PBRMaterial("m5Rubber", scene);
+  rubber.albedoColor = new B.Color3(.012,.014,.017); rubber.roughness = .94;
+  const chrome = new B.PBRMaterial("m5Chrome", scene);
+  chrome.albedoColor = new B.Color3(.52,.59,.65); chrome.metallic = .9; chrome.roughness = .2;
+  const lamp = new B.StandardMaterial("m5LED", scene);
+  lamp.emissiveColor = new B.Color3(.72,.86,1);
+  const rearLamp = new B.StandardMaterial("m5TailLED", scene);
+  rearLamp.emissiveColor = new B.Color3(.8,.018,.012);
+  const part=(name,w,h,d,x,y,z,mat, bevel=false)=>{
+    const mesh=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);
+    mesh.parent=m5Root; mesh.position.set(x,y,z); mesh.material=mat;
+    return mesh;
+  };
+  // Long low body, sculpted hood/trunk, cabin and dark panoramic glass.
+  part("M5 lower body",2.02,.48,4.72,0,.72,0,paint);
+  part("M5 hood",1.94,.18,1.38,0,1.015,-1.48,paint);
+  part("M5 trunk",1.9,.2,.86,0,1.0,1.78,paint);
+  part("M5 roof",1.62,.16,1.72,0,1.78,.05,paint);
+  part("M5 windshield",1.58,.72,.12,0,1.38,-.88,glass);
+  part("M5 rear glass",1.58,.62,.12,0,1.38,1.03,glass);
+  part("M5 left side glass",.08,.56,1.62,-.82,1.39,.08,glass);
+  part("M5 right side glass",.08,.56,1.62,.82,1.39,.08,glass);
+  part("M5 front grille",.82,.38,.07,0,.78,-2.39,chrome);
+  for(let x=-.27;x<=.28;x+=.11) part("M5 grille slat",.025,.3,.025,x,.78,-2.435,glass);
+  part("M5 front splitter",1.96,.09,.28,0,.43,-2.28,chrome);
+  part("M5 rear diffuser",1.9,.13,.25,0,.46,2.25,glass);
+  for(const x of [-.69,.69]){
+    part("M5 headlight",.48,.13,.13,x,.94,-2.34,lamp);
+    part("M5 tail light",.5,.14,.12,x,.94,2.34,rearLamp);
+    part("M5 mirror",.22,.13,.27,x*1.35,1.48,-.48,paint);
+  }
+  for(const x of [-1,1]) for(const z of [-1.48,1.48]){
+    const tire=B.MeshBuilder.CreateCylinder("M5 performance tire",{height:.28,diameter:1.02,tessellation:32},scene);
+    tire.parent=m5Root; tire.rotation.z=Math.PI/2; tire.position.set(x,.52,z); tire.material=rubber;
+    const rim=B.MeshBuilder.CreateCylinder("M5 alloy wheel",{height:.3,diameter:.61,tessellation:12},scene);
+    rim.parent=m5Root; rim.rotation.z=Math.PI/2; rim.position.set(x*1.015,.52,z); rim.material=chrome;
+    const hub=B.MeshBuilder.CreateCylinder("M5 wheel hub",{height:.31,diameter:.18,tessellation:16},scene);
+    hub.parent=m5Root; hub.rotation.z=Math.PI/2; hub.position.set(x*1.02,.52,z); hub.material=glass;
+  }
+  m5Root.position.set(0,0,0);
+  m5Root.setEnabled(false);
+  let activeCar=carRoot;
+  let vehicleIndex=0;
+  const vehicleButton=document.querySelector('[data-control="vehicle"]');
+  if(vehicleButton) vehicleButton.addEventListener("click",()=>{
+    vehicleIndex=1-vehicleIndex;
+    carRoot.setEnabled(vehicleIndex===0);
+    m5Root.setEnabled(vehicleIndex===1);
+    activeCar=vehicleIndex===0?carRoot:m5Root;
+    activeCar.position.set(0,0,0);
+    yaw=0; speed=0;
+    camera.lockedTarget=activeCar;
+    vehicleButton.innerHTML=vehicleIndex===0?"ВАЗ<br><small>АВТО</small>":"M5<br><small>АВТО</small>";
+  });
 
   // Prototype driving controls. This is intentionally a first migration milestone,
   // not the final suspension/tyre simulation; full vehicle physics is the next stage.
@@ -197,7 +258,7 @@ async function boot() {
     const brake=keys.has("KeyS")||keys.has("ArrowDown");
     const left=keys.has("KeyA")||keys.has("ArrowLeft");
     const right=keys.has("KeyD")||keys.has("ArrowRight");
-    if(keys.has("KeyR")){speed=0;yaw=0;carRoot.position.set(0,0,0);carRoot.rotation.y=Math.PI;}
+    if(keys.has("KeyR")){speed=0;yaw=0;activeCar.position.set(0,0,0);activeCar.rotation.y=Math.PI;}
     const targetSteer=(left?1:0)-(right?1:0);
     steer += (targetSteer-steer)*(1-Math.exp(-7*dt));
     speed += (throttle?10:0)*dt;
@@ -206,13 +267,13 @@ async function boot() {
     speed *= Math.exp(-resistance*dt);
     speed = B.Scalar.Clamp(speed,-7,34);
     yaw += steer * Math.min(Math.abs(speed)/7,1) * Math.sign(speed||1) * 0.72 * dt;
-    carRoot.rotation.y = Math.PI + yaw;
+    activeCar.rotation.y = Math.PI + yaw;
     const heading = new B.Vector3(Math.sin(yaw),0,-Math.cos(yaw));
-    carRoot.position.addInPlace(heading.scale(speed*dt));
-    carRoot.position.y = 0;
-    camera.lockedTarget = carRoot;
+    activeCar.position.addInPlace(heading.scale(speed*dt));
+    activeCar.position.y = 0;
+    camera.lockedTarget = activeCar;
     camera.alpha = B.Scalar.Lerp(camera.alpha, Math.PI/2+yaw, 1-Math.exp(-3.2*dt));
-    snow.emitter.copyFrom(carRoot.position);
+    snow.emitter.copyFrom(activeCar.position);
     for(const tree of forest){if(Math.abs(tree.position.z-carRoot.position.z)>430){tree.position.z=carRoot.position.z+(tree.position.z>carRoot.position.z?-720:720);}}
     speedEl.innerHTML = Math.round(Math.abs(speed)*3.6)+" <small>КМ/Ч</small>";
     if(elapsed>1) statusEl.textContent = "Babylon.js · ВАЗ-2107 загружена · свободное движение";
