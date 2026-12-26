@@ -98,9 +98,9 @@ export function createTrack(scene) {
     
     // Color pattern (alternating red and white stripes)
     const stripePattern = Math.floor(u * 160) % 2 === 0;
-    const r = stripePattern ? 0.9 : 0.95;
-    const g = stripePattern ? 0.1 : 0.95;
-    const b = stripePattern ? 0.1 : 0.95;
+    const r = stripePattern ? 0.16 : 0.94;
+    const g = stripePattern ? 0.48 : 0.97;
+    const b = stripePattern ? 0.82 : 1.0;
 
     // Left Kerb
     kerbPositions.push(leftPt.x, leftPt.y + 0.1, leftPt.z);
@@ -179,14 +179,14 @@ export function createTrack(scene) {
   const ctx = roadCanvas.getContext('2d');
 
   // Dark asphalt base
-  ctx.fillStyle = '#22252a';
+  ctx.fillStyle = '#4c5962';
   ctx.fillRect(0, 0, 512, 512);
 
   // Asphalt grain noise
   for (let i = 0; i < 30000; i++) {
     const x = Math.random() * 512;
     const y = Math.random() * 512;
-    const gray = Math.floor(Math.random() * 40 + 20);
+    const gray = Math.floor(Math.random() * 46 + 43);
     ctx.fillStyle = `rgb(${gray},${gray},${gray})`;
     ctx.fillRect(x, y, 1, 1);
   }
@@ -209,8 +209,8 @@ export function createTrack(scene) {
 
   const roadMat = new THREE.MeshStandardMaterial({
     map: roadTexture,
-    roughness: 0.7,
-    metalness: 0.1
+    roughness: 0.28,
+    metalness: 0.22
   });
 
   const roadMesh = new THREE.Mesh(roadGeo, roadMat);
@@ -241,9 +241,9 @@ export function createTrack(scene) {
   railGeo.setIndex(railIndices);
 
   const railMat = new THREE.MeshStandardMaterial({
-    color: 0x94a3b8,
-    roughness: 0.3,
-    metalness: 0.8,
+    color: 0xb9cbd4,
+    roughness: 0.24,
+    metalness: 0.72,
     side: THREE.DoubleSide
   });
 
