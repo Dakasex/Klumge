@@ -1,71 +1,68 @@
 import * as THREE from 'three';
 
-export function setupEnvironment(scene){
-  const skyTop=new THREE.Color(0x4b718d),horizon=new THREE.Color(0xc9dce6);
+export function setupEnvironment(scene) {
+  const skyTop=new THREE.Color(0x263e52), horizon=new THREE.Color(0xaabdc8);
   scene.background=skyTop;
-  scene.fog=new THREE.FogExp2(0xc8dbe5,.00145);
-  const skyGeo=new THREE.SphereGeometry(1500,48,24);
-  const skyMat=new THREE.ShaderMaterial({
-    uniforms:{topColor:{value:skyTop},bottomColor:{value:horizon},offset:{value:24},exponent:{value:.62}},
-    vertexShader:`varying vec3 vWorldPosition;void main(){vec4 w=modelMatrix*vec4(position,1.0);vWorldPosition=w.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-    fragmentShader:`uniform vec3 topColor;uniform vec3 bottomColor;uniform float offset;uniform float exponent;varying vec3 vWorldPosition;void main(){float h=normalize(vWorldPosition+offset).y;gl_FragColor=vec4(mix(bottomColor,topColor,max(pow(max(h,0.0),exponent),0.0)),1.0);}`,
-    side:THREE.BackSide,depthWrite:false
-  });
-  scene.add(new THREE.Mesh(skyGeo,skyMat));
+  scene.fog=new THREE.FogExp2(0xb9cbd4,.0020);
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(1600,48,24),new THREE.MeshBasicMaterial({color:0x829eaf,side:THREE.BackSide}));
+  scene.add(sky);
 
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
-  const ctx=canvas.getContext('2d');ctx.fillStyle='#dbe6eb';ctx.fillRect(0,0,512,512);
-  for(let i=0;i<65000;i++){
-    const n=Math.random()*26-13,blue=Math.random()*8;
-    ctx.fillStyle=`rgba(${Math.round(222+n)},${Math.round(232+n)},${Math.round(240+n+blue)},.55)`;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#dfe8eb';ctx.fillRect(0,0,512,512);
+  for(let i=0;i<85000;i++){
+    const n=Math.random()*18-9;
+    ctx.fillStyle='rgba('+Math.round(225+n)+','+Math.round(234+n)+','+Math.round(240+n)+','+(.12+Math.random()*.3)+')';
     ctx.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*2,1+Math.random()*2);
   }
-  const snowTex=new THREE.CanvasTexture(canvas);snowTex.wrapS=snowTex.wrapT=THREE.RepeatWrapping;snowTex.repeat.set(90,90);
-  snowTex.colorSpace=THREE.SRGBColorSpace;
-  const terrainGeo=new THREE.PlaneGeometry(1800,1800,180,180);terrainGeo.rotateX(-Math.PI/2);
-  const pos=terrainGeo.attributes.position;
+  const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(100,100);tex.colorSpace=THREE.SRGBColorSpace;
+  const groundGeo=new THREE.PlaneGeometry(2200,2200,180,180);groundGeo.rotateX(-Math.PI/2);
+  const pos=groundGeo.attributes.position;
   for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i),z=pos.getZ(i),d=Math.hypot(x,z);
-    if(d>440){const h=(Math.sin(x*.012+Math.cos(z*.009))*Math.cos(z*.014)*8+Math.sin((x+z)*.004)*22)*Math.min(1,(d-440)/180);pos.setY(i,h);}
+    const x=pos.getX(i),z=pos.getZ(i);
+    const hills=(Math.sin(x*.009+Math.cos(z*.007))*Math.cos(z*.012)*5+Math.sin((x+z)*.003)*14);
+    pos.setY(i,hills);
   }
-  terrainGeo.computeVertexNormals();
-  const snowMat=new THREE.MeshStandardMaterial({map:snowTex,color:0xffffff,roughness:.96});
-  const terrain=new THREE.Mesh(terrainGeo,snowMat);terrain.position.y=-.22;terrain.receiveShadow=true;scene.add(terrain);
+  groundGeo.computeVertexNormals();
+  const ground=new THREE.Mesh(groundGeo,new THREE.MeshStandardMaterial({map:tex,color:0xffffff,roughness:1}));
+  ground.position.y=-.28;ground.receiveShadow=true;scene.add(ground);
 
-  // Instanced spruce forest: dense silhouettes without hundreds of individual draw calls.
-  const trunkGeo=new THREE.CylinderGeometry(.28,.48,4.2,7);
-  const trunkMat=new THREE.MeshStandardMaterial({color:0x493d35,roughness:1});
-  const crownGeo=[new THREE.ConeGeometry(3.2,7.8,8),new THREE.ConeGeometry(2.55,6.6,8),new THREE.ConeGeometry(1.9,5.3,8)];
-  const pineMat=[0x173b38,0x1d4b46,0x285b53].map(color=>new THREE.MeshStandardMaterial({color,roughness:.94}));
-  const capGeo=[new THREE.ConeGeometry(2.75,2.1,8),new THREE.ConeGeometry(2.18,1.9,8),new THREE.ConeGeometry(1.62,1.65,8)];
-  const capMat=new THREE.MeshStandardMaterial({color:0xeaf2f5,roughness:1});
-  const count=240;
-  const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,count);
-  const crowns=crownGeo.map((g,i)=>new THREE.InstancedMesh(g,pineMat[i],count));
-  const caps=capGeo.map(g=>new THREE.InstancedMesh(g,capMat,count));
+  const trunkGeo=new THREE.CylinderGeometry(.18,.32,3.8,7);
+  const trunkMat=new THREE.MeshStandardMaterial({color:0x443c36,roughness:1});
+  const crownGeo=[new THREE.ConeGeometry(2.8,6.6,8),new THREE.ConeGeometry(2.2,5.6,8),new THREE.ConeGeometry(1.55,4.4,8)];
+  const green=[0x142f30,0x1b403e,0x244c49].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+  const snowMat=new THREE.MeshStandardMaterial({color:0xe8f0f3,roughness:1});
+  const count=760, trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,count);
+  const crowns=crownGeo.map((g,i)=>new THREE.InstancedMesh(g,green[i],count));
+  const caps=crownGeo.map((g,i)=>new THREE.InstancedMesh(new THREE.ConeGeometry([2.35,1.8,1.25][i],1.45,8),snowMat,count));
   const dummy=new THREE.Object3D();
   for(let i=0;i<count;i++){
-    const a=i/count*Math.PI*2+(Math.random()-.5)*.045;
-    const r=455+Math.random()*240;
-    const x=Math.cos(a)*r,z=Math.sin(a)*r,sc=.7+Math.random()*.95;
-    dummy.position.set(x,2.05*sc,z);dummy.scale.setScalar(sc);dummy.rotation.y=Math.random()*Math.PI;dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
+    // Leave a broad clearing around the spawn and road corridor.
+    let x,z,tries=0;
+    do { x=(Math.random()-.5)*900;z=(Math.random()-.5)*1100;tries++; }
+    while(tries<30 && (Math.hypot(x,z)<48 || Math.abs(x)<18));
+    const s=.62+Math.random()*1.25, h=3.5*s;
+    dummy.position.set(x,h*.5-0.2,z);dummy.scale.setScalar(s);dummy.rotation.y=Math.random()*6.28;dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
     for(let k=0;k<3;k++){
-      const y=(4.0+k*1.72)*sc;
-      dummy.position.set(x,y,z);dummy.scale.setScalar(sc);dummy.rotation.y=a+k;dummy.updateMatrix();crowns[k].setMatrixAt(i,dummy.matrix);
-      dummy.position.set(x,y+1.25*sc,z);dummy.scale.setScalar(sc);dummy.updateMatrix();caps[k].setMatrixAt(i,dummy.matrix);
+      const y=(3.0+k*1.35)*s;
+      dummy.position.set(x,y,z);dummy.scale.setScalar(s);dummy.updateMatrix();crowns[k].setMatrixAt(i,dummy.matrix);
+      dummy.position.set(x,y+.9*s,z);dummy.scale.setScalar(s*.9);dummy.updateMatrix();caps[k].setMatrixAt(i,dummy.matrix);
     }
   }
   trunks.castShadow=true;scene.add(trunks);
   crowns.forEach(m=>{m.castShadow=true;scene.add(m);});
   caps.forEach(m=>scene.add(m));
 
-  // Distant alpine ridge ring, softened by atmospheric fog.
-  const ridgeMat=new THREE.MeshStandardMaterial({color:0x9eb3bf,roughness:1});
-  for(let i=0;i<42;i++){
-    const a=i/42*Math.PI*2,r=690+Math.random()*90,h=95+Math.random()*125;
-    const mountain=new THREE.Mesh(new THREE.ConeGeometry(55+Math.random()*45,h,7),ridgeMat);
-    mountain.position.set(Math.cos(a)*r,h*.43-5,Math.sin(a)*r);mountain.rotation.y=Math.random()*Math.PI;mountain.castShadow=true;scene.add(mountain);
-    const cap=new THREE.Mesh(new THREE.ConeGeometry(35+Math.random()*25,h*.52,7),new THREE.MeshStandardMaterial({color:0xe7eff2,roughness:1}));
-    cap.position.set(mountain.position.x,mountain.position.y+h*.31,mountain.position.z);cap.rotation.y=mountain.rotation.y;scene.add(cap);
+  // Low mountain silhouettes fade into the winter haze.
+  for(let i=0;i<54;i++){
+    const a=i/54*Math.PI*2,r=620+Math.random()*180,h=70+Math.random()*130;
+    const m=new THREE.Mesh(new THREE.ConeGeometry(42+Math.random()*40,h,7),new THREE.MeshStandardMaterial({color:0x849eac,roughness:1}));
+    m.position.set(Math.cos(a)*r,h*.43-5,Math.sin(a)*r-260);m.rotation.y=Math.random()*6.28;scene.add(m);
+    const cap=new THREE.Mesh(new THREE.ConeGeometry(28,h*.48,7),snowMat);cap.position.set(m.position.x,m.position.y+h*.3,m.position.z);scene.add(cap);
   }
+
+  // A frozen lake in the valley, off the road and available to drive onto.
+  const lake=new THREE.Mesh(new THREE.CircleGeometry(78,64),new THREE.MeshStandardMaterial({color:0x9dbac8,roughness:.22,metalness:.18}));
+  lake.rotation.x=-Math.PI/2;lake.position.set(145,-.12,-210);scene.add(lake);
+  const shore=new THREE.Mesh(new THREE.RingGeometry(78,84,64),new THREE.MeshStandardMaterial({color:0xe8eff1,roughness:1,side:THREE.DoubleSide}));
+  shore.rotation.x=-Math.PI/2;shore.position.set(145,-.1,-210);scene.add(shore);
 }
