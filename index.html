@@ -28,9 +28,9 @@ if(!window.THREE){err.style.display='block';err.textContent='3D-движок н�
 try{
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x879bab);scene.fog=new THREE.FogExp2(0x9aaebb,.0068);
 const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,520);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.physicallyCorrectLights=true;renderer.sortObjects=true;renderer.info.autoReset=true;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.physicallyCorrectLights=true;renderer.sortObjects=true;renderer.info.autoReset=true;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd9edff,0x35404a,1.7));scene.add(new THREE.AmbientLight(0x71879a,.28));
-const moonLight=new THREE.DirectionalLight(0xc9ddf2,2.1);moonLight.position.set(-35,55,-28);moonLight.castShadow=true;moonLight.shadow.mapSize.set(4096,4096);moonLight.shadow.camera.left=-115;moonLight.shadow.camera.right=115;moonLight.shadow.camera.top=115;moonLight.shadow.camera.bottom=-115;moonLight.shadow.bias=-0.00018;scene.add(moonLight);
+const moonLight=new THREE.DirectionalLight(0xc9ddf2,2.1);moonLight.position.set(-35,55,-28);moonLight.castShadow=true;moonLight.shadow.mapSize.set(2048,2048);moonLight.shadow.camera.left=-115;moonLight.shadow.camera.right=115;moonLight.shadow.camera.top=115;moonLight.shadow.camera.bottom=-115;moonLight.shadow.bias=-0.00018;scene.add(moonLight);
 const moon=new THREE.Mesh(new THREE.SphereGeometry(3,24,24),new THREE.MeshBasicMaterial({color:0xe4eff8}));moon.position.set(-24,22,-95);scene.add(moon);
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness,envMapIntensity:.8});
 function noiseTexture(base,spread,repeatX,repeatY){const c=document.createElement('canvas');c.width=512;c.height=512;const ctx=c.getContext('2d'),im=ctx.createImageData(512,512);for(let i=0;i<im.data.length;i+=4){const n=(Math.random()-.5)*spread;im.data[i]=base[0]+n;im.data[i+1]=base[1]+n;im.data[i+2]=base[2]+n;im.data[i+3]=255}ctx.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeatX,repeatY);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}
@@ -217,18 +217,27 @@ let vx=0,vz=0,yawRate=0,bodyRoll=0,bodyPitch=0,wheelSteer=0;let gearIndex=1,engi
 const collisionMeshes=[];
 scene.traverse(o=>{if(o.isMesh && o!==ground && !car.getObjectById(o.id) && o.geometry && o.geometry.type==='BoxGeometry')collisionMeshes.push(o)});
 function onIceGrip(x,z){const mainRoad=(Math.abs(x)<9&&Math.abs(z)<150)||(Math.abs(z)<9&&Math.abs(x)<150)||(Math.abs(z+68)<7.5&&Math.abs(x)<75)||(Math.abs(z-68)<7.5&&Math.abs(x)<75)||(Math.abs(x+68)<7.5&&Math.abs(z)<75)||(Math.abs(x-68)<7.5&&Math.abs(z)<75);return mainRoad ? .88 : .62}
-function reset(){speed=0;vx=0;vz=0;yawRate=0;steer=0;bodyRoll=0;bodyPitch=0;gearIndex=1;engineRPM=900;shiftTimer=0;car.position.set(0,0,28);car.rotation.set(0,0,0)}
+function reset(){speed=0;vx=0;vz=0;yawRate=0;steer=0;wheelSteer=0;wheelVisualAngle=0;bodyRoll=0;bodyPitch=0;gearIndex=1;engineRPM=900;shiftTimer=0;for(const k of Object.keys(keys))keys[k]=false;steeringWheel.style.transform='rotate(0deg)';car.position.set(0,0,28);car.rotation.set(0,0,0)}
 function setKey(k,v){keys[k]=v}
 const steeringWheel=document.getElementById('steering-wheel');
-let wheelPointer=null;
-function updateWheel(e){
+let wheelPointer=null,wheelLastAngle=0,wheelVisualAngle=0;
+function pointerAngle(e){
  const r=steeringWheel.getBoundingClientRect();
- wheelSteer=THREE.MathUtils.clamp((e.clientX-(r.left+r.width/2))/(r.width*.42),-1,1);
- steeringWheel.style.transform='rotate('+(-wheelSteer*115)+'deg)';
+ return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2));
 }
-steeringWheel.addEventListener('pointerdown',e=>{wheelPointer=e.pointerId;steeringWheel.setPointerCapture(e.pointerId);updateWheel(e);e.preventDefault()});
+function updateWheel(e){
+ const a=pointerAngle(e);
+ let delta=a-wheelLastAngle;
+ if(delta>Math.PI)delta-=Math.PI*2;
+ if(delta< -Math.PI)delta+=Math.PI*2;
+ wheelLastAngle=a;
+ wheelVisualAngle=THREE.MathUtils.clamp(wheelVisualAngle+delta,-2.35,2.35);
+ wheelSteer=THREE.MathUtils.clamp(wheelVisualAngle/2.0,-1,1);
+ steeringWheel.style.transform='rotate('+(-wheelVisualAngle*180/Math.PI)+'deg)';
+}
+steeringWheel.addEventListener('pointerdown',e=>{wheelPointer=e.pointerId;wheelLastAngle=pointerAngle(e);steeringWheel.setPointerCapture(e.pointerId);e.preventDefault()});
 steeringWheel.addEventListener('pointermove',e=>{if(e.pointerId===wheelPointer)updateWheel(e)});
-function releaseWheel(e){if(e.pointerId!==wheelPointer)return;wheelPointer=null;wheelSteer=0;steeringWheel.style.transform='rotate(0deg)'}
+function releaseWheel(e){if(e.pointerId!==wheelPointer)return;wheelPointer=null}
 steeringWheel.addEventListener('pointerup',releaseWheel);
 steeringWheel.addEventListener('pointercancel',releaseWheel);
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const on=e=>{if(e.cancelable)e.preventDefault();setKey(k,true)};const off=e=>{if(e&&e.cancelable)e.preventDefault();setKey(k,false)};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>b.addEventListener(ev,off));b.addEventListener('touchstart',on,{passive:false});['touchend','touchcancel'].forEach(ev=>b.addEventListener(ev,off,{passive:false}))});
@@ -249,8 +258,14 @@ function animate(){
   let lateral=vx*right.x+vz*right.z;
   const throttle=keys.gas?1:0,braking=keys.brake?1:0,handbrake=keys.handbrake?1:0;
   // RWD rally drivetrain: torque curve, five ratios, automatic shifts and axle-specific grip.
-  const turn=THREE.MathUtils.clamp((keys.left?-1:0)+(keys.right?1:0)+wheelSteer,-1,1);
-  steer=THREE.MathUtils.damp(steer,turn,4.8,dt);
+  const keyTurn=(keys.left?-1:0)+(keys.right?1:0);
+  if(wheelPointer===null){
+   wheelVisualAngle=THREE.MathUtils.damp(wheelVisualAngle,0,3.8,dt);
+   wheelSteer=wheelVisualAngle/2.0;
+   steeringWheel.style.transform='rotate('+(-wheelVisualAngle*180/Math.PI)+'deg)';
+  }
+  const turn=THREE.MathUtils.clamp(keyTurn+wheelSteer,-1,1);
+  steer=THREE.MathUtils.damp(steer,turn,7.5,dt);
   const absU=Math.abs(longitudinal);
   if(shiftTimer>0)shiftTimer=Math.max(0,shiftTimer-dt);
   if(longitudinal<-.8){gearIndex=0}else if(gearIndex===0){gearIndex=1}
@@ -272,16 +287,21 @@ function animate(){
   if(braking){if(longitudinal>1)longitudinal-=Math.min(longitudinal,34*dt);else longitudinal-=7*dt}
   else longitudinal*=Math.exp(-(.34+absU*.008)*dt);
   longitudinal=THREE.MathUtils.clamp(longitudinal,-13,47);
-  const steerAngle=steer*.22;
+  const speedFactor=THREE.MathUtils.clamp(1-absU/58,.48,1);
+  const steerAngle=steer*(.34*speedFactor+.12);
   const desiredYaw=longitudinal*Math.tan(steerAngle)/2.65;
-  yawRate+=(desiredYaw-yawRate)*(1-Math.exp(-(1.8+surfaceGrip*3.2+absU*.035)*dt));
+  const yawResponse=2.4+surfaceGrip*3.8+absU*.018;
+  yawRate+=(desiredYaw-yawRate)*(1-Math.exp(-yawResponse*dt));
   if(Math.abs(longitudinal)<.7)yawRate*=Math.exp(-4*dt);
   car.rotation.y+=yawRate*dt;
   const frontGrip=surfaceGrip*.92;
   const rearGrip=surfaceGrip*(rearLock ? .13 : (throttle&&absU>8 ? .58 : .82));
-  const lateralDamping=(frontGrip*.38+rearGrip*.62)*(rearLock ? .22 : 1);
-  lateral+=-yawRate*longitudinal*dt*.48;
-  lateral*=Math.exp(-(lateralDamping*2.15+Math.abs(longitudinal)*.018)*dt);
+  const lateralDamping=(frontGrip*.48+rearGrip*.52)*(rearLock ? .18 : 1);
+  const lateralDemand=-yawRate*longitudinal;
+  lateral+=lateralDemand*dt*.72;
+  const tireSideForce=THREE.MathUtils.clamp(lateral,-(2.2+frontGrip*5.2),2.2+frontGrip*5.2);
+  lateral+=(tireSideForce-lateral)*Math.min(1,dt*2.8);
+  lateral*=Math.exp(-(lateralDamping*1.65+Math.abs(longitudinal)*.012)*dt);
   if(rearLock&&absU>2){lateral+=steer*longitudinal*.55*dt;longitudinal*=Math.exp(-1.6*dt)}
   const nf=new THREE.Vector3(-Math.sin(car.rotation.y),0,-Math.cos(car.rotation.y));
   const nr=new THREE.Vector3(Math.cos(car.rotation.y),0,-Math.sin(car.rotation.y));
@@ -358,7 +378,7 @@ for(let i=0;i<headlights.length;i++){
 }
 camera.position.x+=(Math.random()-.5)*impactShake*.24;camera.position.y+=(Math.random()-.5)*impactShake*.18;renderer.render(scene,camera)}
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75))});
 }catch(e){err.style.display='block';err.textContent='Ошибка 3D: '+(e&&e.message?e.message:'не удалось запустить графику');}
 })();
 </script></body></html>
