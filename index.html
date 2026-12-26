@@ -21,10 +21,10 @@ const err=document.getElementById('error');
 if(!window.THREE){err.style.display='block';err.textContent='3D-движок не загрузился с двух серверов. Проверь подключение к интернету.';document.getElementById('start').addEventListener('click',()=>{err.style.display='block';err.textContent='Нет доступа к библиотеке 3D. Попробуй открыть игру в Safari без блокировщика контента.'});return;}
 try{
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x071321);scene.fog=new THREE.Fog(0x071321,35,190);
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,300);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
+const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,520);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.physicallyCorrectLights=true;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xc9e2ff,0x26302d,1.45));
-const moonLight=new THREE.DirectionalLight(0xc9ddf2,1.7);moonLight.position.set(-20,35,-25);moonLight.castShadow=true;scene.add(moonLight);
+const moonLight=new THREE.DirectionalLight(0xc9ddf2,2.1);moonLight.position.set(-35,55,-28);moonLight.castShadow=true;moonLight.shadow.mapSize.set(2048,2048);moonLight.shadow.camera.left=-115;moonLight.shadow.camera.right=115;moonLight.shadow.camera.top=115;moonLight.shadow.camera.bottom=-115;moonLight.shadow.bias=-0.00018;scene.add(moonLight);
 const moon=new THREE.Mesh(new THREE.SphereGeometry(3,24,24),new THREE.MeshBasicMaterial({color:0xe4eff8}));moon.position.set(-24,22,-95);scene.add(moon);
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const snowMat=mat(0xdce6ed),roadMat=mat(0x303943),lineMat=mat(0xc8d3dc),pineMats=[mat(0x102e2a),mat(0x174038),mat(0x21483e)],trunkMat=mat(0x392f2a);
@@ -41,7 +41,7 @@ snowMat.onBeforeCompile=(shader)=>{
     diffuseColor.rgb+=vec3(iceSpark*.34);
   `);
 };
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420),snowMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.14;ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520,120,120),snowMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
 function slab(w,d,x,z,m,y=-.06){const o=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),m);o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);return o}
 function stripe(w,d,x,z,rot=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,.025,d),lineMat);o.position.set(x,.012,z);o.rotation.y=rot;scene.add(o)}
 // Свободная заснеженная карта: широкие улицы, перекрёстки и парковка.
@@ -58,8 +58,36 @@ function makeTree(x,z,sc=1){const g=new THREE.Group();const tr=new THREE.Mesh(ne
 function lamp(x,z){const g=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,5,8),mat(0x202a34));pole.position.y=2.5;g.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(1.1,.08,.08),mat(0x202a34));arm.position.set(.45,4.9,0);g.add(arm);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.18,10,10),new THREE.MeshBasicMaterial({color:0xffe6b5}));bulb.position.set(.95,4.8,0);g.add(bulb);const glow=new THREE.PointLight(0xffdca0,2,13);glow.position.copy(bulb.position);g.add(glow);g.position.set(x,0,z);scene.add(g)}
 for(const [x,z] of [[-24,20],[24,20],[-24,50],[24,50],[-80,-25],[80,25],[-80,85],[80,-85],[0,-95],[0,105]])lamp(x,z);
 for(let z=-135;z<140;z+=17){makeTree(-105+Math.sin(z)*8,z,.8+Math.random()*.7);makeTree(105+Math.cos(z)*8,z,.8+Math.random()*.7);makeTree(z,-105,.8+Math.random()*.7);makeTree(z,105,.8+Math.random()*.7)}
+// Большая зимняя природа: дальние холмы, плотный хвойный лес и сугробы.
+const terrainGeo=new THREE.PlaneGeometry(520,520,180,180);
+const pos=terrainGeo.attributes.position;
+for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i);const ridge=Math.sin(x*.025+Math.cos(y*.018)*2)*Math.cos(y*.021)*2.8;const detailWave=Math.sin(x*.11+y*.07)*Math.cos(y*.13-x*.04)*.34;pos.setZ(i,ridge+detailWave)}
+terrainGeo.computeVertexNormals();
+const farTerrain=new THREE.Mesh(terrainGeo,mat(0x9aaab4,1));farTerrain.rotation.x=-Math.PI/2;farTerrain.position.y=-.32;farTerrain.receiveShadow=true;scene.add(farTerrain);
+// Instanced forest keeps a large visible world without thousands of draw calls.
+const forestTrunkGeo=new THREE.CylinderGeometry(.13,.22,2.4,7);
+const forestLeafGeo=new THREE.ConeGeometry(1.35,3.8,9);
+const forestSnowGeo=new THREE.ConeGeometry(1.08,.72,9);
+const forestTrunks=new THREE.InstancedMesh(forestTrunkGeo,trunkMat,760);
+const forestLeaves=new THREE.InstancedMesh(forestLeafGeo,pineMats[1],760);
+const forestSnow=new THREE.InstancedMesh(forestSnowGeo,snowMat,760);
+const dummy=new THREE.Object3D();let forestCount=0;
+for(let z=-235;z<=235;z+=10){for(let side of [-1,1]){for(let lane=0;lane<2;lane++){
+ const x=side*(118+lane*17+(Math.random()-.5)*8),zz=z+(Math.random()-.5)*8;
+ if(forestCount>=760)break;
+ const scale=.75+Math.random()*.9;dummy.position.set(x,1.2*scale,zz);dummy.scale.setScalar(scale);dummy.rotation.y=Math.random()*Math.PI;dummy.updateMatrix();forestTrunks.setMatrixAt(forestCount,dummy.matrix);
+ dummy.position.set(x,3.0*scale,zz);dummy.scale.set(scale,scale,scale);dummy.updateMatrix();forestLeaves.setMatrixAt(forestCount,dummy.matrix);
+ dummy.position.set(x,4.0*scale,zz);dummy.scale.set(scale,scale,scale);dummy.updateMatrix();forestSnow.setMatrixAt(forestCount,dummy.matrix);forestCount++;
+}}}
+forestTrunks.count=forestCount;forestLeaves.count=forestCount;forestSnow.count=forestCount;forestTrunks.castShadow=true;forestLeaves.castShadow=true;forestSnow.castShadow=true;scene.add(forestTrunks,forestLeaves,forestSnow);
+// Sculpted snowbanks soften the road edges instead of flat geometric borders.
+const bankMat=mat(0xc5d2dc,1);
+for(let z=-145;z<=145;z+=9){for(const side of [-1,1]){
+ const mound=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),bankMat);mound.scale.set(2.6,.48,5.8);mound.position.set(side*11.4,.02,z);mound.receiveShadow=true;scene.add(mound);
+}}
+
 // Небольшие здания по краям района.
-function building(x,z,w,d,h,color){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);const roof=new THREE.Mesh(new THREE.BoxGeometry(w+1,.35,d+1),mat(0xb9c6d0));roof.position.y=h+.15;g.add(roof);for(let yy=2;yy<h-1;yy+=2.4)for(let xx=-w/2+1.5;xx<w/2-1;xx+=3){const win=new THREE.Mesh(new THREE.BoxGeometry(1.1,1,.08),mat(0x253d50,.25,.25));win.position.set(xx,yy,-d/2-.05);g.add(win)}g.position.set(x,0,z);scene.add(g)}
+function building(x,z,w,d,h,color){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,.92));body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);const roof=new THREE.Mesh(new THREE.BoxGeometry(w+1.8,.55,d+1.8),mat(0xd5e0e7,1));roof.position.y=h+.22;roof.castShadow=true;g.add(roof);const trim=mat(0x303d48,.8);for(let yy=2;yy<h-1;yy+=2.4)for(let xx=-w/2+1.5;xx<w/2-1;xx+=3){const recess=new THREE.Mesh(new THREE.BoxGeometry(1.38,1.3,.16),trim);recess.position.set(xx,yy,-d/2-.07);g.add(recess);const win=new THREE.Mesh(new THREE.BoxGeometry(1.12,.96,.08),mat(0x7893a5,.22,.35));win.position.set(xx,yy,-d/2-.17);g.add(win);const sill=new THREE.Mesh(new THREE.BoxGeometry(1.45,.12,.28),mat(0xe1e7eb));sill.position.set(xx,yy-.62,-d/2-.16);g.add(sill)}for(const side of [-1,1]){const corner=new THREE.Mesh(new THREE.BoxGeometry(.22,h+.2,.22),mat(0xadb9c2));corner.position.set(side*(w/2-.18),h/2,-d/2-.12);g.add(corner)}g.position.set(x,0,z);scene.add(g)}
 building(-112,-35,18,28,12,0x59636b);building(112,35,22,30,16,0x48535e);building(-110,90,25,20,9,0x626c74);building(110,-95,28,22,11,0x59636b);
 const parkedMat=mat(0x6d3030,.35,.4);
 function parkedCar(x,z,rot=0,color=0x5b626a){const g=new THREE.Group();const m=mat(color,.35,.4);const body=new THREE.Mesh(new THREE.BoxGeometry(2,0.65,4.2),m);body.position.y=.68;g.add(body);const roof=new THREE.Mesh(new THREE.BoxGeometry(1.65,.65,2),mat(0x172b38,.2,.4));roof.position.set(0,1.25,-.1);g.add(roof);for(const xx of [-1,1])for(const zz of [-1.35,1.35]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.37,.37,.22,16),mat(0x080b10));wh.rotation.z=Math.PI/2;wh.position.set(xx,.42,zz);g.add(wh)}g.position.set(x,0,z);g.rotation.y=rot;scene.add(g)}
@@ -163,7 +191,7 @@ function animate(){
 if(mode===0){const target=car.localToWorld(new THREE.Vector3(0,3.0,7.2));camera.position.lerp(target,1-Math.exp(-5*dt));const aim=car.localToWorld(new THREE.Vector3(0,1.0,-5.5));camera.lookAt(aim)}else if(mode===1){const eye=car.localToWorld(new THREE.Vector3(-.48,1.58,.05));const look=car.localToWorld(new THREE.Vector3(-.48,1.45,-35));camera.position.lerp(eye,1-Math.exp(-9*dt));camera.lookAt(look)}else{const hood=car.localToWorld(new THREE.Vector3(0,1.95,-1.15));const look=car.localToWorld(new THREE.Vector3(0,1.3,-32));camera.position.lerp(hood,1-Math.exp(-9*dt));camera.lookAt(look)}
 renderer.render(scene,camera)}
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5))});
 }catch(e){err.style.display='block';err.textContent='Ошибка 3D: '+(e&&e.message?e.message:'не удалось запустить графику');}
 })();
 </script></body></html>
