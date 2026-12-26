@@ -62,14 +62,18 @@ export function createTrack(scene) {
       const outer=p.clone().addScaledVector(side,sign*(halfWidth+2.7));
       shoulderPositions.push(inner.x,.035,inner.z,outer.x,.025,outer.z);
       shoulderUvs.push(0,t*65,1,t*65);
-      if(i<samples){const n=i*4+(sign===1?2:0);shoulderIndices.push(n,n+4,n+1,n+1,n+4,n+5);}
+      if(i<samples){
+        const n=i*4+(sign===1?2:0);
+        if(sign<0) shoulderIndices.push(n,n+4,n+1,n+1,n+4,n+5);
+        else shoulderIndices.push(n,n+1,n+4,n+1,n+5,n+4);
+      }
     }
   }
   const shoulderGeo=new THREE.BufferGeometry();
   shoulderGeo.setAttribute('position',new THREE.Float32BufferAttribute(shoulderPositions,3));
   shoulderGeo.setAttribute('uv',new THREE.Float32BufferAttribute(shoulderUvs,2));
   shoulderGeo.setIndex(shoulderIndices);shoulderGeo.computeVertexNormals();
-  const shoulderMat=new THREE.MeshStandardMaterial({color:0xd9e4e8,roughness:1,bumpMap:roadTex,bumpScale:.025});
+  const shoulderMat=new THREE.MeshStandardMaterial({color:0xd9e4e8,roughness:1,bumpMap:roadTex,bumpScale:.025,side:THREE.DoubleSide});
   const shoulders=new THREE.Mesh(shoulderGeo,shoulderMat);shoulders.receiveShadow=true;scene.add(shoulders);
   // Soft snow shoulders, not walls: the player can leave the road and explore.
   // Soft snow blends directly into the road edges; there are no barriers.
