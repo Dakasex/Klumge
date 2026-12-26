@@ -387,15 +387,7 @@ async function boot() {
       mound.material=snowMat;mound.isPickable=false;
     }
   }
-  // Layered mountain ridges on both horizons.
-  for(let side of [-1,1])for(let i=0;i<13;i++){
-    const z=-650+i*48;
-    const peak=B.MeshBuilder.CreateCylinder("alpine mountain",{diameterTop:0,diameterBottom:105,height:65+(i%4)*19,tessellation:5},scene);
-    peak.position.set(side*(105+(i%3)*13),20,z);peak.material=rockMat;peak.isPickable=false;
-    const cap=B.MeshBuilder.CreateCylinder("snow cap",{diameterTop:0,diameterBottom:54,height:28+(i%3)*8,tessellation:5},scene);
-    cap.position.set(peak.position.x,peak.position.y+peak.scaling.y*0+37+(i%4)*7,z);cap.material=ridgeMat;cap.isPickable=false;
-  }
-  // Dense conifer forest; shared materials and simple silhouettes keep the scene mobile-friendly.
+  // Dense conifer forest; shared materials and simple silhouettes keep the fallback scene mobile-friendly.
   for(let side of [-1,1])for(let i=0;i<74;i++){
     const z=-660+i*15+(i%3)*3;
     const x=side*(29+(i%5)*5);
@@ -408,9 +400,29 @@ async function boot() {
     const dust=B.MeshBuilder.CreateSphere("pine snow dust",{diameter:1},scene);
     dust.scaling.set(2.4,.18,2.4);dust.position.set(x,7.7,z);dust.material=snowMat;dust.isPickable=false;
   }
+  // Load the converted Winter Playground GLB bundles when the user has added them to /assets/winterplayground/.
+  let winterMapLoaded=false;
+  let winterMapGroundMeshes=[];
+  const fallbackWinterMeshes=new Set(scene.meshes);
+  try{
+    const winterRoot="./assets/winterplayground/";
+    for(const file of ["winterplayground_core.glb","winterplayground_roadside.glb","winterplayground_forest.glb","winterplayground_props.glb"]){
+      await B.SceneLoader.AppendAsync(winterRoot,file,scene);
+    }
+    winterMapGroundMeshes=scene.meshes.filter(mesh=>!fallbackWinterMeshes.has(mesh)&&mesh.getTotalVertices()>0);
+    if(!winterMapGroundMeshes.length)throw new Error("GLB bundles loaded without mesh geometry");
+    winterMapLoaded=true;
+    for(const mesh of fallbackWinterMeshes)mesh.setEnabled(false);
+    for(const mesh of winterMapGroundMeshes){mesh.isPickable=true;mesh.receiveShadows=true;}
+    statusEl.textContent="WINTER PLAYGROUND · КАРТА ЗАГРУЖЕНА";
+  }catch(error){
+    for(const mesh of [...scene.meshes])if(!fallbackWinterMeshes.has(mesh))mesh.dispose(false,true);
+    console.warn("Winter Playground GLB bundles are not installed yet; keeping the fallback winter scene.",error);
+  }
   scene.skipPointerMovePicking=true;
+  const winterMapGroundSet=new Set(winterMapGroundMeshes);
   for(const mesh of scene.meshes){
-    mesh.isPickable=false;
+    mesh.isPickable=winterMapLoaded&&winterMapGroundSet.has(mesh);
     if(mesh!==ground&&mesh!==road)mesh.freezeWorldMatrix();
   }
 
@@ -500,7 +512,7 @@ async function boot() {
     }
     m5RollingParts.push(tire,rim,hub,disc);
   }
-  m5Root.position.set(0,0,0);
+  m5Root.position.set(0,winterMapLoaded?-1:0,0);
   m5Root.rotation.y = 0;
   m5Root.setEnabled(true);
   const activeCar=m5Root;
@@ -630,9 +642,9 @@ async function boot() {
   let speed=0, yaw=0, steer=0, lateralSpeed=0, yawRate=0, bodyHeave=0, bodyHeaveVelocity=0;
   let bodyPitch=0, bodyRoll=0;
   let elapsed=0;
-  const rayGround=[ground,road];
+  const rayGround=winterMapLoaded?winterMapGroundMeshes:[ground,road];
   const wheelOffsets=[[-.82,-1.42],[.82,-1.42],[-.82,1.42],[.82,1.42]];
-  const suspensionRay=new B.Ray(B.Vector3.Zero(),new B.Vector3(0,-1,0),2.2);
+  const suspensionRay=new B.Ray(B.Vector3.Zero(),new B.Vector3(0,-1,0),3.5);
   function sampleSuspension(){
     let total=0,hits=0;
     for(const [x,z] of wheelOffsets){
@@ -653,7 +665,7 @@ async function boot() {
     const right=keys.has("KeyD")||keys.has("ArrowRight");
     if(keys.has("KeyR")){
       speed=0;yaw=0;steer=0;lateralSpeed=0;yawRate=0;
-      activeCar.position.set(0,0,0);activeCar.rotation.set(0,0,0);camera.alpha=Math.PI/2;
+      activeCar.position.set(0,winterMapLoaded?-1:0,0);activeCar.rotation.set(0,0,0);camera.alpha=Math.PI/2;
     }
     const input=(left?1:0)-(right?1:0);
     steer+=(input-steer)*(1-Math.exp(-5.5*dt));
@@ -698,7 +710,7 @@ async function boot() {
     bodyPitch+=(accelPitch-bodyPitch)*(1-Math.exp(-3.8*dt));
     const targetRoll=B.Scalar.Clamp(-steer*speed*.006,-.12,.12);
     bodyRoll+=(targetRoll-bodyRoll)*(1-Math.exp(-4.5*dt));
-    activeCar.position.y=bodyHeave;
+    activeCar.position.y=(winterMapLoaded?-1:0)+bodyHeave;
     activeCar.rotation.set(bodyPitch,yaw,bodyRoll);
     if(firstPersonView){
       const cockpitTarget=B.Vector3.TransformCoordinates(new B.Vector3(-.12,1.48,-.62),activeCar.getWorldMatrix());
@@ -713,7 +725,7 @@ async function boot() {
     rearLamp.emissiveColor.set(.8,brake ? .12 : .018,brake ? .008 : .012);
     trafficTail.emissiveColor.set(.8,brake ? .11 : .025,brake ? .006 : .012);
     speedEl.innerHTML=Math.round(Math.abs(speed)*3.6)+" <small>КМ/Ч</small>";
-    if(elapsed>1)statusEl.textContent="KLUMGE CITY · НЕОНОВЫЙ ГОРОД · ИИ-ТРАФИК";
+    if(elapsed>1)statusEl.textContent=winterMapLoaded?"WINTER PLAYGROUND · ЗИМНИЕ ДОРОГИ · KLUMGE NEXT":"KLUMGE NEXT · ЗИМНИЙ РЕЖИМ · ИИ-ТРАФИК";
     scene.render();
   });
   window.addEventListener("resize",()=>engine.resize());
