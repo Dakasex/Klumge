@@ -1080,3 +1080,5 @@ html, body {
 
 .cars-grid:has(.car-card:only-child){grid-template-columns:minmax(280px,460px);justify-content:center}
 #mobile-controls{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+
+.menu-active #mobile-controls{display:none!important}
