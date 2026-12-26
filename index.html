@@ -1,391 +1,46 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Winter Drive 3D</title>
-<style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071321;color:#fff;font-family:Arial,sans-serif;touch-action:none}canvas{display:block}
-#hud{position:fixed;inset:0;pointer-events:none;z-index:2}.brand{position:absolute;top:14px;left:14px;font-size:12px;letter-spacing:3px}.speed{position:absolute;right:14px;top:12px;text-align:right;color:#cde2f5;font-size:12px}.speed b{display:block;color:white;font-size:28px;font-weight:400}
-#mobile{position:fixed;z-index:5;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;padding:0 12px;pointer-events:auto}.group{display:flex;gap:8px}.group.actions{flex-direction:column}
-#steering-wheel{width:clamp(112px,28vw,154px);height:clamp(112px,28vw,154px);border:9px solid #d5e0e8;border-radius:50%;background:radial-gradient(circle at center,#24394a 0 13%,#0b1722 14% 25%,transparent 26%),linear-gradient(90deg,transparent 47%,#d5e0e8 48% 52%,transparent 53%);box-shadow:0 3px 14px #000a,inset 0 0 0 4px #526575;position:relative;touch-action:none;user-select:none;transform:rotate(0deg);flex:none}
-#steering-wheel:before,#steering-wheel:after{content:"";position:absolute;background:#d5e0e8;border-radius:5px}
-#steering-wheel:before{width:9px;height:44%;left:calc(50% - 4.5px);top:0}
-#steering-wheel:after{height:9px;width:44%;left:0;top:calc(50% - 4.5px)}
-#steering-wheel span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:#a9bac7;border:3px solid #263d50}
-#steer-label{font:9px monospace;letter-spacing:1px;text-align:center;color:#dceaf5;margin-top:5px}
-button{color:white;background:#122b43dd;border:1px solid #9dbbd088;border-radius:12px;font-size:23px;min-width:58px;min-height:60px;padding:12px;touch-action:none;user-select:none;-webkit-user-select:none}.actions button{font-size:10px;letter-spacing:1px;min-width:76px;min-height:42px}#telemetry{position:absolute;left:14px;top:44px;color:#d6e5f1;font:10px monospace;line-height:1.7;letter-spacing:1px}#timer{position:absolute;left:14px;top:108px;font:12px monospace;color:#fff}#hint{position:absolute;bottom:118px;left:50%;transform:translateX(-50%);font:10px monospace;color:#dceaf5;white-space:nowrap;text-shadow:0 1px 5px #000}
-#overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(#07111dcc,#07111df2);text-align:center;padding:24px}#overlay h1{font-size:clamp(34px,9vw,64px);font-weight:300;letter-spacing:5px;margin:12px 0}#overlay p{font-size:12px;line-height:1.8;color:#c5d8e8}#start{font-size:14px;letter-spacing:2px;min-height:52px;padding:14px 28px;background:#d9ecfa;color:#081522;border:0;border-radius:8px}
-#error{display:none;position:fixed;z-index:20;top:25%;left:8%;right:8%;padding:18px;background:#321b22;color:white;border:1px solid #d88}
-</style></head><body>
-<div id="hud"><div class="brand">KLUMGE RALLY · VAZ 2107</div><div id="telemetry">RWD · SNOW / ICE<br>ABS: OFF · TCS: OFF<br>GEAR: <span id="gear">N</span></div><div id="timer">TIME 00:00.0</div><div class="speed"><b id="speed">000</b> KM/H</div><div id="hint">SPACE — РУЧНИК · C — КАМЕРА</div></div>
-<div id="mobile"><div class="group" style="flex-direction:column;align-items:center;gap:4px"><div id="steering-wheel" aria-label="Руль управления"><span></span></div><div id="steer-label">РУЛЬ</div></div><div class="group actions"><button id="camera">КАМЕРА</button><button id="reset">СБРОС</button><button data-key="handbrake">РУЧНИК</button></div><div class="group"><button data-key="brake">↓</button><button data-key="gas">↑</button></div></div>
-<div id="overlay"><div><div style="letter-spacing:4px;color:#b9d8f0">СВОБОДНЫЙ ЗАСНЕЖЕННЫЙ ГОРОД</div><h1>WINTER DRIVE 3D</h1><p>СВОБОДНОЕ 3D-ВОЖДЕНИЕ НА ВАЗ-2107<br>← → ПОВОРОТ · ↑ ГАЗ · ↓ ТОРМОЗ · SPACE РУЧНИК<br><span style="font-size:10px;opacity:.7">Модель: Arkady Gribachev · CC BY 4.0</span></p><button id="start">ПОЕХАЛИ</button></div></div><div id="error"></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/0.128.0/three.min.js'"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/0.128.0/examples/js/loaders/GLTFLoader.js'"></script>
-<script>
-(function(){
-const err=document.getElementById('error');
-if(!window.THREE){err.style.display='block';err.textContent='3D-движок не загрузился с двух серверов. Проверь подключение к интернету.';document.getElementById('start').addEventListener('click',()=>{err.style.display='block';err.textContent='Нет доступа к библиотеке 3D. Попробуй открыть игру в Safari без блокировщика контента.'});return;}
-try{
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x879bab);scene.fog=new THREE.FogExp2(0x9aaebb,.0068);
-const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,520);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.physicallyCorrectLights=true;renderer.sortObjects=true;renderer.info.autoReset=true;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xd9edff,0x35404a,1.7));scene.add(new THREE.AmbientLight(0x71879a,.28));
-const moonLight=new THREE.DirectionalLight(0xc9ddf2,2.1);moonLight.position.set(-35,55,-28);moonLight.castShadow=true;moonLight.shadow.mapSize.set(2048,2048);moonLight.shadow.camera.left=-72;moonLight.shadow.camera.right=72;moonLight.shadow.camera.top=72;moonLight.shadow.camera.bottom=-72;moonLight.shadow.bias=-0.00018;scene.add(moonLight);scene.add(moonLight.target);
-const moon=new THREE.Mesh(new THREE.SphereGeometry(3,24,24),new THREE.MeshBasicMaterial({color:0xe4eff8}));moon.position.set(-24,22,-95);scene.add(moon);
-const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness,envMapIntensity:.8});
-function noiseTexture(base,spread,repeatX,repeatY){const c=document.createElement('canvas');c.width=512;c.height=512;const ctx=c.getContext('2d'),im=ctx.createImageData(512,512);for(let i=0;i<im.data.length;i+=4){const n=(Math.random()-.5)*spread;im.data[i]=base[0]+n;im.data[i+1]=base[1]+n;im.data[i+2]=base[2]+n;im.data[i+3]=255}ctx.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeatX,repeatY);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}
-const snowMat=mat(0xdce6ed,1),roadMat=mat(0x303943,.96),lineMat=mat(0xc8d3dc),pineMats=[mat(0x102e2a),mat(0x174038),mat(0x21483e)],trunkMat=mat(0x392f2a);
-snowMat.map=noiseTexture([218,229,238],46,34,34);snowMat.bumpMap=snowMat.map;snowMat.bumpScale=.055;snowMat.roughness=.92;snowMat.color.set(0xffffff);roadMat.map=noiseTexture([43,51,60],32,18,18);roadMat.bumpMap=roadMat.map;roadMat.bumpScale=.025;roadMat.roughness=.72;roadMat.metalness=.06;roadMat.color.set(0xffffff);
-// GLSL snow shader: animated fine ice glints over the snow surface.
-snowMat.onBeforeCompile=(shader)=>{
-  shader.uniforms.uSnowTime={value:0};
-  snowMat.userData.snowShader=shader;
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSnowWorld;');
-  shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSnowWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uSnowTime;\nvarying vec3 vSnowWorld;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    float snowNoise=sin(vSnowWorld.x*8.7+sin(vSnowWorld.z*6.1))*sin(vSnowWorld.z*9.3-vSnowWorld.x*3.7);
-    float iceSpark=pow(max(0.0,snowNoise),18.0)*(.45+.55*sin(uSnowTime*1.7+vSnowWorld.x*2.0));
-    diffuseColor.rgb+=vec3(iceSpark*.34);
-  `);
-};
-// Procedural HDR-like environment: a soft cold sky gradient gives car paint and ice readable reflections.
-const envCanvas=document.createElement('canvas');envCanvas.width=1024;envCanvas.height=512;const envCtx=envCanvas.getContext('2d');const envGrad=envCtx.createLinearGradient(0,0,0,512);envGrad.addColorStop(0,'#52718d');envGrad.addColorStop(.38,'#b8cbd8');envGrad.addColorStop(.62,'#dce6eb');envGrad.addColorStop(1,'#667b8c');envCtx.fillStyle=envGrad;envCtx.fillRect(0,0,1024,512);const sunGlow=envCtx.createRadialGradient(690,180,4,690,180,170);sunGlow.addColorStop(0,'rgba(255,244,218,.95)');sunGlow.addColorStop(1,'rgba(255,244,218,0)');envCtx.fillStyle=sunGlow;envCtx.fillRect(500,0,380,360);const environment=new THREE.CanvasTexture(envCanvas);environment.mapping=THREE.EquirectangularReflectionMapping;environment.encoding=THREE.sRGBEncoding;scene.environment=environment;
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520,120,120),snowMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
-function slab(w,d,x,z,m,y=-.06){const o=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),m);o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);return o}
-function stripe(w,d,x,z,rot=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,.025,d),lineMat);o.position.set(x,.012,z);o.rotation.y=rot;scene.add(o)}
-// Свободная заснеженная карта: широкие улицы, перекрёстки и парковка.
-slab(300,18,0,0,roadMat);slab(18,300,0,0,roadMat);
-slab(150,15,0,-68,roadMat);slab(150,15,0,68,roadMat);
-slab(15,150,-68,0,roadMat);slab(15,150,68,0,roadMat);
-slab(82,58,0,34,roadMat);
-for(let x=-35;x<=35;x+=5){stripe(.13,8,x,8);stripe(.13,8,x,60)}
-for(let z=12;z<=56;z+=7){stripe(4,.13,-39,z);stripe(4,.13,39,z)}
-for(let z=-140;z<=140;z+=12){stripe(.16,4,0,z);stripe(4,.16,z,0)}
-// Снежные обочины, островки и фонари.
-for(const [x,z,w,d] of [[-35,-35,35,35],[35,-35,35,35],[-35,105,35,35],[35,105,35,35],[-105,-35,35,35],[105,35,35,35]]){const p=new THREE.Mesh(new THREE.BoxGeometry(w,.18,d),snowMat);p.position.set(x,-.02,z);scene.add(p)}
-function makeTree(x,z,sc=1){const g=new THREE.Group();const tr=new THREE.Mesh(new THREE.CylinderGeometry(.13*sc,.2*sc,1.3*sc,7),trunkMat);tr.position.y=.65*sc;g.add(tr);for(let i=0;i<3;i++){const h=(2.4-i*.25)*sc,r=(1.15-i*.18)*sc;const co=new THREE.Mesh(new THREE.ConeGeometry(r,h,8),pineMats[i]);co.position.y=(1.35+i*.62)*sc;co.castShadow=true;g.add(co);const cap=new THREE.Mesh(new THREE.ConeGeometry(r*.83,.32*sc,8),snowMat);cap.position.y=(1.35+i*.62)*sc+h*.33;g.add(cap)}g.position.set(x,0,z);scene.add(g)}
-function lamp(x,z){const g=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,5,8),mat(0x202a34));pole.position.y=2.5;g.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(1.1,.08,.08),mat(0x202a34));arm.position.set(.45,4.9,0);g.add(arm);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.18,10,10),new THREE.MeshBasicMaterial({color:0xffe6b5}));bulb.position.set(.95,4.8,0);g.add(bulb);const glow=new THREE.PointLight(0xffdca0,2,13);glow.position.copy(bulb.position);g.add(glow);g.position.set(x,0,z);scene.add(g)}
-for(const [x,z] of [[-24,20],[24,20],[-24,50],[24,50],[-80,-25],[80,25],[-80,85],[80,-85],[0,-95],[0,105]])lamp(x,z);
-for(let z=-135;z<140;z+=17){makeTree(-105+Math.sin(z)*8,z,.8+Math.random()*.7);makeTree(105+Math.cos(z)*8,z,.8+Math.random()*.7);makeTree(z,-105,.8+Math.random()*.7);makeTree(z,105,.8+Math.random()*.7)}
-// Большая зимняя природа: дальние холмы, плотный хвойный лес и сугробы.
-const terrainGeo=new THREE.PlaneGeometry(520,520,180,180);
-const pos=terrainGeo.attributes.position;
-for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i);const ridge=Math.sin(x*.025+Math.cos(y*.018)*2)*Math.cos(y*.021)*2.8;const detailWave=Math.sin(x*.11+y*.07)*Math.cos(y*.13-x*.04)*.34;pos.setZ(i,ridge+detailWave)}
-terrainGeo.computeVertexNormals();
-const farTerrain=new THREE.Mesh(terrainGeo,mat(0x9aaab4,1));farTerrain.rotation.x=-Math.PI/2;farTerrain.position.y=-.32;farTerrain.receiveShadow=true;scene.add(farTerrain);
-// Instanced forest keeps a large visible world without thousands of draw calls.
-const forestTrunkGeo=new THREE.CylinderGeometry(.13,.22,2.4,7);
-const forestLeafGeo=new THREE.ConeGeometry(1.35,3.8,9);
-const forestSnowGeo=new THREE.ConeGeometry(1.08,.72,9);
-const forestTrunks=new THREE.InstancedMesh(forestTrunkGeo,trunkMat,760);
-const forestLeaves=new THREE.InstancedMesh(forestLeafGeo,pineMats[1],760);
-const forestSnow=new THREE.InstancedMesh(forestSnowGeo,snowMat,760);
-const dummy=new THREE.Object3D();let forestCount=0;
-for(let z=-235;z<=235;z+=10){for(let side of [-1,1]){for(let lane=0;lane<2;lane++){
- const x=side*(118+lane*17+(Math.random()-.5)*8),zz=z+(Math.random()-.5)*8;
- if(forestCount>=760)break;
- const scale=.75+Math.random()*.9;dummy.position.set(x,1.2*scale,zz);dummy.scale.setScalar(scale);dummy.rotation.y=Math.random()*Math.PI;dummy.updateMatrix();forestTrunks.setMatrixAt(forestCount,dummy.matrix);
- dummy.position.set(x,3.0*scale,zz);dummy.scale.set(scale,scale,scale);dummy.updateMatrix();forestLeaves.setMatrixAt(forestCount,dummy.matrix);
- dummy.position.set(x,4.0*scale,zz);dummy.scale.set(scale,scale,scale);dummy.updateMatrix();forestSnow.setMatrixAt(forestCount,dummy.matrix);forestCount++;
-}}}
-forestTrunks.count=forestCount;forestLeaves.count=forestCount;forestSnow.count=forestCount;forestTrunks.castShadow=true;forestLeaves.castShadow=true;forestSnow.castShadow=true;scene.add(forestTrunks,forestLeaves,forestSnow);
-// Sculpted snowbanks soften the road edges instead of flat geometric borders.
-const bankMat=mat(0xc5d2dc,1);
-for(let z=-145;z<=145;z+=9){for(const side of [-1,1]){
- const mound=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),bankMat);mound.scale.set(2.6,.48,5.8);mound.position.set(side*11.4,.02,z);mound.receiveShadow=true;scene.add(mound);
-}}
-
-// Небольшие здания по краям района.
-function building(x,z,w,d,h,color){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,.92));body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);const roof=new THREE.Mesh(new THREE.BoxGeometry(w+1.8,.55,d+1.8),mat(0xd5e0e7,1));roof.position.y=h+.22;roof.castShadow=true;g.add(roof);const trim=mat(0x303d48,.8);for(let yy=2;yy<h-1;yy+=2.4)for(let xx=-w/2+1.5;xx<w/2-1;xx+=3){const recess=new THREE.Mesh(new THREE.BoxGeometry(1.38,1.3,.16),trim);recess.position.set(xx,yy,-d/2-.07);g.add(recess);const win=new THREE.Mesh(new THREE.BoxGeometry(1.12,.96,.08),mat(0x7893a5,.22,.35));win.position.set(xx,yy,-d/2-.17);g.add(win);const sill=new THREE.Mesh(new THREE.BoxGeometry(1.45,.12,.28),mat(0xe1e7eb));sill.position.set(xx,yy-.62,-d/2-.16);g.add(sill)}for(const side of [-1,1]){const corner=new THREE.Mesh(new THREE.BoxGeometry(.22,h+.2,.22),mat(0xadb9c2));corner.position.set(side*(w/2-.18),h/2,-d/2-.12);g.add(corner)}g.position.set(x,0,z);scene.add(g)}
-building(-112,-35,18,28,12,0x59636b);building(112,35,22,30,16,0x48535e);building(-110,90,25,20,9,0x626c74);building(110,-95,28,22,11,0x59636b);
-building(-145,5,24,34,14,0x53616b);building(145,-8,30,26,10,0x646b70);building(-145,145,32,24,8,0x65727a);building(145,145,26,32,13,0x505c66);
-const cabinGlass=mat(0x7893a5,.22,.35);
-function cabin(x,z,w,d,h,tone){const g=new THREE.Group(),wall=mat(tone,.9),roofMat=mat(0x303b45,.86),wood=mat(0x493d32);const shell=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wall);shell.position.y=h/2;shell.castShadow=true;shell.receiveShadow=true;g.add(shell);const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(w,d)*.58,h*.52,4),roofMat);roof.rotation.y=Math.PI/4;roof.scale.set(1,.7,1);roof.position.y=h+.5;roof.castShadow=true;g.add(roof);for(const side of [-1,1]){const frame=new THREE.Mesh(new THREE.BoxGeometry(1.55,1.35,.1),wood);frame.position.set(side*w*.24,h*.62,-d/2-.1);g.add(frame);const win=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.1,.08),cabinGlass);win.position.set(side*w*.24,h*.62,-d/2-.16);g.add(win)}const door=new THREE.Mesh(new THREE.BoxGeometry(1.1,2.1,.12),wood);door.position.set(0,1.05,-d/2-.08);g.add(door);g.position.set(x,0,z);scene.add(g)}
-cabin(-155,-58,12,15,5.5,0x776b5e);cabin(155,62,14,17,6,0x6a6259);cabin(-155,190,16,13,5,0x7b756c);cabin(155,-190,15,14,5.5,0x687078);
-function fence(x,z,length,rot=0){const g=new THREE.Group();for(let i=0;i<=length;i+=2.4){const post=new THREE.Mesh(new THREE.BoxGeometry(.13,1.15,.13),trunkMat);post.position.set(i,.58,0);g.add(post)}for(const y of [.35,.9]){const rail=new THREE.Mesh(new THREE.BoxGeometry(length,.12,.12),trunkMat);rail.position.set(length/2,y,0);g.add(rail)}g.position.set(x,0,z);g.rotation.y=rot;scene.add(g)}
-fence(-165,-68,24);fence(142,78,26);fence(-165,178,28);fence(140,-178,28);
-function rock(x,z,scale){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(scale,1),mat(0x8997a1,1));r.position.set(x,scale*.42,z);r.scale.y=.55;r.rotation.set(Math.random(),Math.random(),Math.random());r.castShadow=true;r.receiveShadow=true;scene.add(r)}
-
-for(let i=0;i<90;i++){const a=Math.random()*Math.PI*2,r=145+Math.random()*85;rock(Math.cos(a)*r,Math.sin(a)*r,.5+Math.random()*1.8)}
-// Winding snow-country roads connect the town to four outer rally sectors.
-const edgeRoadMat=mat(0x8997a2,.95),reflectorMat=new THREE.MeshBasicMaterial({color:0xd9efff});
-function ribbon(points,width,material,y=.015){
- const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],y,p[1])));
- const verts=[],uv=[],idx=[],steps= Math.max(80,points.length*32);
- for(let i=0;i<=steps;i++){const t=i/steps,p=curve.getPointAt(t),tan=curve.getTangentAt(t),side=new THREE.Vector3(tan.z,0,-tan.x).normalize();for(const sign of [-1,1]){const v=p.clone().addScaledVector(side,sign*width/2);verts.push(v.x,v.y,v.z);uv.push(t*12,sign===-1?0:1)}if(i<steps){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}}
- const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,material);mesh.receiveShadow=true;scene.add(mesh);return curve;
-}
-const rallyCurves=[];
-function rallyRoad(points,width=10){
- const curve=ribbon(points,width,roadMat,.012);rallyCurves.push({curve,width});
- ribbon(points,width+.65,bankMat,-.005);
- const count= Math.floor(curve.getLength()/13);
- for(let i=0;i<count;i++){const t=(i+.5)/count,p=curve.getPointAt(t),tan=curve.getTangentAt(t);const dash=new THREE.Mesh(new THREE.BoxGeometry(.14,.025,3.2),lineMat);dash.position.set(p.x,.045,p.z);dash.rotation.y=Math.atan2(tan.x,tan.z);scene.add(dash)}
- for(let i=2;i<count;i+=2){const t=i/count,p=curve.getPointAt(t),tan=curve.getTangentAt(t),ang=Math.atan2(tan.x,tan.z);for(const side of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,.85,.12),edgeRoadMat);post.position.set(p.x+Math.cos(ang)*side*(width*.53),.42,p.z-Math.sin(ang)*side*(width*.53));scene.add(post);const cap=new THREE.Mesh(new THREE.BoxGeometry(.14,.16,.14),reflectorMat);cap.position.copy(post.position);cap.position.y=.78;scene.add(cap)}}
-}
-rallyRoad([[68,0],[88,-7],[105,-23],[119,-47],[143,-66],[168,-74],[184,-62]],11);
-rallyRoad([[-68,0],[-90,9],[-111,27],[-126,50],[-151,68],[-177,73],[-185,57]],11);
-rallyRoad([[0,-68],[8,-91],[27,-111],[51,-127],[69,-151],[75,-177],[58,-185]],10);
-rallyRoad([[0,68],[-8,91],[-27,111],[-51,127],[-69,151],[-75,177],[-58,185]],10);
-// Low snow-covered guardrails on exposed bends.
-function guardrail(points){for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),bar=new THREE.Mesh(new THREE.BoxGeometry(.18,.42,len),edgeRoadMat);bar.position.set((a[0]+b[0])/2,.72,(a[1]+b[1])/2);bar.rotation.y=Math.atan2(dx,dz);bar.castShadow=true;scene.add(bar)}}
-guardrail([[126,.0, -55],[146,-.0,-68],[168,-.0,-72]].map(p=>[p[0],p[2]]));
-guardrail([[-126,55],[-148,68],[-169,72]]);
-
-const parkedMat=mat(0x6d3030,.35,.4);
-function parkedCar(x,z,rot=0,color=0x5b626a){const g=new THREE.Group();const m=mat(color,.35,.4);const body=new THREE.Mesh(new THREE.BoxGeometry(2,0.65,4.2),m);body.position.y=.68;g.add(body);const roof=new THREE.Mesh(new THREE.BoxGeometry(1.65,.65,2),mat(0x172b38,.2,.4));roof.position.set(0,1.25,-.1);g.add(roof);for(const xx of [-1,1])for(const zz of [-1.35,1.35]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.37,.37,.22,16),mat(0x080b10));wh.rotation.z=Math.PI/2;wh.position.set(xx,.42,zz);g.add(wh)}g.position.set(x,0,z);g.rotation.y=rot;scene.add(g)}
-parkedCar(-31,20,.05,0x56616b);parkedCar(31,20,-.08,0x6c3030);parkedCar(-31,50,.03,0x263e58);parkedCar(31,50,-.04,0x777777);parkedCar(-82,-35,Math.PI/2,0x56616b);parkedCar(82,35,-Math.PI/2,0x6c3030);
-const car=new THREE.Group();scene.add(car);
-const blue=mat(0x294a78,.3,.5),darkBlue=mat(0x172d4a,.35,.4),glass=mat(0x132b3b,.18,.55),chrome=mat(0xc3cbd1,.22,.85),black=mat(0x080b10,.85),rubber=mat(0x090b0e);
-function box(parent,w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
-box(car,2,.55,4.35,0,.68,0,blue);box(car,1.92,.16,1.2,0,1,-1.55,blue);box(car,1.9,.15,.9,0,1,1.7,blue);
-box(car,1.72,.1,2.1,0,1.88,0,blue);
-for(const x of [-.8,.8]){box(car,.1,.78,.1,x,1.42,-.8,blue);box(car,.1,.78,.1,x,1.42,.8,blue);box(car,.055,.56,1.25,x*1.01,1.43,0,glass)}
-let wind=box(car,1.55,.65,.06,0,1.43,-1.04,glass);wind.rotation.x=-.13;let rear=box(car,1.55,.62,.06,0,1.43,1.05,glass);rear.rotation.x=.13;
-box(car,1.9,.38,.1,0,.88,-2.22,darkBlue);box(car,.72,.28,.05,0,.98,-2.29,black);
-for(let i=0;i<7;i++)box(car,.035,.25,.035,-.27+i*.09,.98,-2.32,chrome);
-for(const x of [-.72,.72]){const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.08,24),chrome);lamp.rotation.x=Math.PI/2;lamp.position.set(x,1,-2.31);car.add(lamp);const lens=new THREE.Mesh(new THREE.CircleGeometry(.18,24),new THREE.MeshBasicMaterial({color:0xf5f8ff}));lens.position.set(x,1,-2.36);car.add(lens);const light=new THREE.SpotLight(0xe5f2ff,65,65,.4,.5,1);light.position.set(x,1,-2.3);light.target.position.set(x,0,-45);car.add(light,light.target)}
-box(car,2.08,.12,.15,0,.52,-2.3,chrome);box(car,2.08,.12,.15,0,.52,2.25,chrome);
-for(const x of [-.84,.84]){box(car,.23,.3,.07,x,.9,2.23,mat(0xd51d2d));box(car,.12,.24,.1,x,.58,-2.3,black)}
-const wheels=[];for(const x of [-1,1])for(const z of [-1.4,1.4]){const wg=new THREE.Group();wg.position.set(x,.5,z);car.add(wg);const tire=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.26,24),rubber);tire.rotation.z=Math.PI/2;wg.add(tire);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.28,20),chrome);rim.rotation.z=Math.PI/2;wg.add(rim);wheels.push(wg)}
-car.position.set(0,0,28);
-// Загружаем распакованную Blender-модель напрямую: GLTFLoader сам найдёт scene.bin и текстуры.
-if(THREE.GLTFLoader){
-  new THREE.GLTFLoader().load('model/vaz2107.gltf',g=>{
-    const model=g.scene;
-    let bounds=new THREE.Box3().setFromObject(model);
-    const dims=bounds.getSize(new THREE.Vector3());
-    if(dims.x>dims.z)model.rotation.y=Math.PI/2;
-    // The imported asset faces opposite the driving direction; rotate it 180 degrees.
-    model.rotation.y+=Math.PI;
-    bounds.setFromObject(model);
-    const size=bounds.getSize(new THREE.Vector3());
-    model.scale.setScalar(4.5/Math.max(size.x,size.z));
-    bounds.setFromObject(model);
-    const center=bounds.getCenter(new THREE.Vector3());
-    model.position.set(-center.x*model.scale.x,-bounds.min.y*model.scale.y,-center.z*model.scale.z);
-    car.children.forEach(o=>o.visible=false);
-    car.add(model);
-    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-    console.log('Загружена Blender-модель ВАЗ-2107');
-  },undefined,e=>console.error('Не удалось загрузить модель ВАЗ-2107:',e));
-}else{
-  console.error('GLTFLoader не загрузился; используется резервная машина.');
-}
-// Independent headlight rig stays active when the imported GLTF replaces the fallback body.
-const headlightTargets=[],headlights=[],tailLamps=[];
-const tailLampMaterials=[];
-for(let side of [-.72,.72]){
- const lens=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),new THREE.MeshBasicMaterial({color:0x65101a}));
- scene.add(lens);tailLamps.push(lens);tailLampMaterials.push(lens.material);
-}
-for(let side of [-.72,.72]){
- const lamp=new THREE.SpotLight(0xdceeff,0,72,.34,.48,1.4);
- lamp.castShadow=false;
- const target=new THREE.Object3D();
- scene.add(lamp,target);
- lamp.target=target;
- headlights.push(lamp);headlightTargets.push(target);
-}
-let suspensionY=0,suspensionVelocity=0,impactShake=0;
-// Reusable snow spray particles: emitted near the rear tires during slides and off-road driving.
-const sprayGroup=new THREE.Group();scene.add(sprayGroup);
-const sprayParticles=[];
-const sprayGeo=new THREE.SphereGeometry(.055,5,4);
-const sprayMat=new THREE.MeshBasicMaterial({color:0xe8f2f8,transparent:true,opacity:.72,depthWrite:false});
-for(let i=0;i<150;i++){
- const mesh=new THREE.Mesh(sprayGeo,sprayMat);
- mesh.visible=false;sprayGroup.add(mesh);
- sprayParticles.push({mesh,life:0,vx:0,vy:0,vz:0});
-}
-let sprayCursor=0;
-function emitSnowSpray(intensity){
- for(const side of [-.78,.78]){
-  const p=sprayParticles[sprayCursor++%sprayParticles.length];
-  const origin=car.localToWorld(new THREE.Vector3(side,.25,1.35));
-  p.mesh.position.copy(origin);p.mesh.visible=true;
-  p.life=.42+Math.random()*.38;
-  const drift=car.rotation.y;
-  p.vx=Math.sin(drift)*(.8+Math.random()*1.7)+(Math.random()-.5)*intensity*1.2;
-  p.vz=Math.cos(drift)*(.8+Math.random()*1.7)+(Math.random()-.5)*intensity*1.2;
-  p.vy=.6+Math.random()*1.7;
-  p.mesh.scale.setScalar(.55+Math.random()*1.1);
- }
-}
-const snow=new THREE.Group();scene.add(snow);const flakes=[];for(let i=0;i<280;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.035,5,5),new THREE.MeshBasicMaterial({color:0xffffff}));f.position.set((Math.random()-.5)*50,Math.random()*18,-Math.random()*130);snow.add(f);flakes.push(f)}
-const keys={left:false,right:false,gas:false,brake:false,handbrake:false};let speed=0,steer=0,started=false,mode=0;let raceStart=0,elapsed=0;let audioCtx=null,engineOsc=null,engineGain=null;const skidMarks=[];const skidMat=new THREE.MeshBasicMaterial({color:0x303943,transparent:true,opacity:.42,depthWrite:false});const skidGroup=new THREE.Group();scene.add(skidGroup);let lastSkid=0;
-let vx=0,vz=0,yawRate=0,bodyRoll=0,bodyPitch=0,wheelSteer=0;let gearIndex=1,engineRPM=900,shiftTimer=0;const gearRatios=[0,3.42,2.14,1.48,1.12,.86];
-const collisionMeshes=[];
-scene.traverse(o=>{if(o.isMesh && o!==ground && !car.getObjectById(o.id) && o.geometry && o.geometry.type==='BoxGeometry')collisionMeshes.push(o)});
-function onIceGrip(x,z){const mainRoad=(Math.abs(x)<9&&Math.abs(z)<150)||(Math.abs(z)<9&&Math.abs(x)<150)||(Math.abs(z+68)<7.5&&Math.abs(x)<75)||(Math.abs(z-68)<7.5&&Math.abs(x)<75)||(Math.abs(x+68)<7.5&&Math.abs(z)<75)||(Math.abs(x-68)<7.5&&Math.abs(z)<75);return mainRoad ? .88 : .62}
-function reset(){speed=0;vx=0;vz=0;yawRate=0;steer=0;wheelSteer=0;wheelVisualAngle=0;bodyRoll=0;bodyPitch=0;gearIndex=1;engineRPM=900;shiftTimer=0;for(const k of Object.keys(keys))keys[k]=false;steeringWheel.style.transform='rotate(0deg)';car.position.set(0,0,28);car.rotation.set(0,0,0)}
-function setKey(k,v){keys[k]=v}
-const steeringWheel=document.getElementById('steering-wheel');
-let wheelPointer=null,wheelLastAngle=0,wheelVisualAngle=0;
-function pointerAngle(e){
- const r=steeringWheel.getBoundingClientRect();
- return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2));
-}
-function updateWheel(e){
- const a=pointerAngle(e);
- let delta=a-wheelLastAngle;
- if(delta>Math.PI)delta-=Math.PI*2;
- if(delta< -Math.PI)delta+=Math.PI*2;
- wheelLastAngle=a;
- wheelVisualAngle=THREE.MathUtils.clamp(wheelVisualAngle+delta,-2.35,2.35);
- wheelSteer=THREE.MathUtils.clamp(wheelVisualAngle/2.0,-1,1);
- steeringWheel.style.transform='rotate('+(-wheelVisualAngle*180/Math.PI)+'deg)';
-}
-steeringWheel.addEventListener('pointerdown',e=>{wheelPointer=e.pointerId;wheelLastAngle=pointerAngle(e);steeringWheel.setPointerCapture(e.pointerId);e.preventDefault()});
-steeringWheel.addEventListener('pointermove',e=>{if(e.pointerId===wheelPointer)updateWheel(e)});
-function releaseWheel(e){if(e.pointerId!==wheelPointer)return;wheelPointer=null}
-steeringWheel.addEventListener('pointerup',releaseWheel);
-steeringWheel.addEventListener('pointercancel',releaseWheel);
-document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const on=e=>{if(e.cancelable)e.preventDefault();setKey(k,true)};const off=e=>{if(e&&e.cancelable)e.preventDefault();setKey(k,false)};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>b.addEventListener(ev,off));b.addEventListener('touchstart',on,{passive:false});['touchend','touchcancel'].forEach(ev=>b.addEventListener(ev,off,{passive:false}))});
-document.getElementById('start').addEventListener('click',()=>{started=true;raceStart=performance.now();document.getElementById('overlay').style.display='none';startEngineAudio()});
-document.getElementById('camera').addEventListener('click',()=>mode=(mode+1)%3);document.getElementById('reset').addEventListener('click',()=>{reset();raceStart=performance.now();elapsed=0;skidGroup.clear();skidMarks.length=0});
-function startEngineAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC||audioCtx)return;audioCtx=new AC();engineOsc=audioCtx.createOscillator();engineGain=audioCtx.createGain();const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=520;engineOsc.type='sawtooth';engineOsc.frequency.value=48;engineGain.gain.value=.0001;engineOsc.connect(filter);filter.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start()}catch(e){console.warn('Audio unavailable',e)}}
-addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=true;if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=true;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=true;if(e.code==='Space'){keys.handbrake=true;e.preventDefault()}if(e.key.toLowerCase()==='c')mode=(mode+1)%3});
-addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=false;if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.gas=false;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')keys.brake=false;if(e.code==='Space')keys.handbrake=false});
-const clock=new THREE.Clock();
-function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.035);
- if(snowMat.userData.snowShader)snowMat.userData.snowShader.uniforms.uSnowTime.value+=dt;
- if(started){
-  const forward=new THREE.Vector3(-Math.sin(car.rotation.y),0,-Math.cos(car.rotation.y));
-  const right=new THREE.Vector3(Math.cos(car.rotation.y),0,-Math.sin(car.rotation.y));
-  let longitudinal=vx*forward.x+vz*forward.z;
-  let lateral=vx*right.x+vz*right.z;
-  const throttle=keys.gas?1:0,braking=keys.brake?1:0,handbrake=keys.handbrake?1:0;
-  // RWD rally drivetrain: torque curve, five ratios, automatic shifts and axle-specific grip.
-  const keyTurn=(keys.left?-1:0)+(keys.right?1:0);
-  if(wheelPointer===null){
-   wheelVisualAngle=THREE.MathUtils.damp(wheelVisualAngle,0,3.8,dt);
-   wheelSteer=wheelVisualAngle/2.0;
-   steeringWheel.style.transform='rotate('+(-wheelVisualAngle*180/Math.PI)+'deg)';
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07131c">
+<title>KLUMGE — VAZ 2107 Winter Rally</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js",
+    "three/": "https://cdn.jsdelivr.net/npm/three@0.185.1/",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/",
+    "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
   }
-  const turn=THREE.MathUtils.clamp(keyTurn+wheelSteer,-1,1);
-  steer=THREE.MathUtils.damp(steer,turn,7.5,dt);
-  const absU=Math.abs(longitudinal);
-  if(shiftTimer>0)shiftTimer=Math.max(0,shiftTimer-dt);
-  if(longitudinal<-.8){gearIndex=0}else if(gearIndex===0){gearIndex=1}
-  if(gearIndex>0&&shiftTimer===0){
-   const up=[0,10.5,17.5,25,33,99],down=[0,0,7.2,13.2,20,27];
-   if(gearIndex<5&&absU>up[gearIndex]){gearIndex++;shiftTimer=.24}
-   else if(gearIndex>1&&absU<down[gearIndex]){gearIndex--;shiftTimer=.18}
-  }
-  const ratio=gearIndex===0?3.15:gearRatios[gearIndex];
-  const wheelRPM=absU/.31*ratio*4.1*60/(Math.PI*2);
-  engineRPM=THREE.MathUtils.clamp(Math.max(900,wheelRPM),900,6500);
-  const torque=150+75*Math.exp(-Math.pow((engineRPM-3600)/1750,2));
-  const driveForce=throttle&&longitudinal>=-.5?torque*ratio*4.1*.84/.31:0;
-  const surfaceGrip=onIceGrip(car.position.x,car.position.z);
-  const rearLock=handbrake?1:0;
-  const rearTraction=surfaceGrip*(rearLock ? .22 : (throttle&&absU>8 ? .58 : .82));
-  const driveAccel=Math.min(driveForce,rearTraction*1100*9.81*.52)/1100;
-  if(throttle){longitudinal+=(longitudinal<0?Math.min(19*dt,Math.abs(longitudinal)):driveAccel*dt);if(shiftTimer>0)longitudinal*=1-.18*dt}
-  if(braking){if(longitudinal>1)longitudinal-=Math.min(longitudinal,34*dt);else longitudinal-=7*dt}
-  else longitudinal*=Math.exp(-(.34+absU*.008)*dt);
-  longitudinal=THREE.MathUtils.clamp(longitudinal,-13,47);
-  const speedFactor=THREE.MathUtils.clamp(1-absU/58,.48,1);
-  const steerAngle=steer*(.34*speedFactor+.12);
-  const desiredYaw=longitudinal*Math.tan(steerAngle)/2.65;
-  const yawResponse=2.4+surfaceGrip*3.8+absU*.018;
-  yawRate+=(desiredYaw-yawRate)*(1-Math.exp(-yawResponse*dt));
-  if(Math.abs(longitudinal)<.7)yawRate*=Math.exp(-4*dt);
-  car.rotation.y+=yawRate*dt;
-  const frontGrip=surfaceGrip*.92;
-  const rearGrip=surfaceGrip*(rearLock ? .13 : (throttle&&absU>8 ? .58 : .82));
-  const lateralDamping=(frontGrip*.48+rearGrip*.52)*(rearLock ? .18 : 1);
-  const lateralDemand=-yawRate*longitudinal;
-  lateral+=lateralDemand*dt*.72;
-  const tireSideForce=THREE.MathUtils.clamp(lateral,-(2.2+frontGrip*5.2),2.2+frontGrip*5.2);
-  lateral+=(tireSideForce-lateral)*Math.min(1,dt*2.8);
-  lateral*=Math.exp(-(lateralDamping*1.65+Math.abs(longitudinal)*.012)*dt);
-  if(rearLock&&absU>2){lateral+=steer*longitudinal*.55*dt;longitudinal*=Math.exp(-1.6*dt)}
-  const nf=new THREE.Vector3(-Math.sin(car.rotation.y),0,-Math.cos(car.rotation.y));
-  const nr=new THREE.Vector3(Math.cos(car.rotation.y),0,-Math.sin(car.rotation.y));
-  // Packed roads retain speed; deep roadside snow adds drag and reduces lateral control.
-  const px=car.position.x,pz=car.position.z;
-  let onRoad=(Math.abs(px)<9&&Math.abs(pz)<150)||(Math.abs(pz)<9&&Math.abs(px)<150)||
-   (Math.abs(pz+68)<7.5&&Math.abs(px)<75)||(Math.abs(pz-68)<7.5&&Math.abs(px)<75)||
-   (Math.abs(px+68)<7.5&&Math.abs(pz)<75)||(Math.abs(px-68)<7.5&&Math.abs(pz)<75);
-  if(!onRoad){for(const route of rallyCurves){for(let q=0;q<=48;q++){const p=route.curve.getPointAt(q/48);if(Math.hypot(p.x-px,p.z-pz)<route.width*.52){onRoad=true;break}}if(onRoad)break}}
-  if(!onRoad){longitudinal*=Math.exp(-1.35*dt);lateral*=Math.exp(-.32*dt)}
-  vx=nf.x*longitudinal+nr.x*lateral;vz=nf.z*longitudinal+nr.z*lateral;
-  const oldPos=car.position.clone();
-  car.position.x+=vx*dt;car.position.z+=vz*dt;
-  for(const obstacle of collisionMeshes){
-   if(!obstacle.visible)continue;
-   const b=new THREE.Box3().setFromObject(obstacle);
-   if(car.position.x>b.min.x-1.25&&car.position.x<b.max.x+1.25&&car.position.z>b.min.z-2.2&&car.position.z<b.max.z+2.2&&b.max.y>.35){
-    car.position.x=oldPos.x;car.position.z=oldPos.z;impactShake=Math.min(1,Math.hypot(vx,vz)/22);vx*=-.22;vz*=-.22;yawRate*=.35;break;
-   }
-  }
-  if(Math.abs(car.position.x)>185||Math.abs(car.position.z)>185){car.position.x=THREE.MathUtils.clamp(car.position.x,-185,185);car.position.z=THREE.MathUtils.clamp(car.position.z,-185,185);vx*=.25;vz*=.25}
-  speed=Math.abs(longitudinal)*3.6;
-  bodyRoll=THREE.MathUtils.damp(bodyRoll,-steer*Math.min(Math.abs(longitudinal)*.018,.16),5,dt);
-  bodyPitch=THREE.MathUtils.damp(bodyPitch,(throttle?-.025:(braking ? .045 : 0)),4,dt);
-  // Soft spring-damper body response: braking, steering and uneven snow load the suspension.
-  const roadRipple=(Math.sin(car.position.x*.19+car.position.z*.13)+Math.sin(car.position.z*.31-car.position.x*.08))*.018;
-  const suspensionTarget=roadRipple-Math.abs(steer)*Math.min(Math.abs(longitudinal)*.0009,.035)-((braking ? .025 : 0))+((throttle ? .008 : 0));
-  const springForce=(suspensionTarget-suspensionY)*42-suspensionVelocity*9.5;
-  suspensionVelocity+=springForce*dt;
-  suspensionY+=suspensionVelocity*dt;
-  car.position.y=suspensionY;
-  car.rotation.z=bodyRoll;car.rotation.x=bodyPitch;
-  for(let wi=0;wi<wheels.length;wi++){const w=wheels[wi];w.rotation.x-=longitudinal*dt*.8;if(wi<2)w.rotation.y=steer*.42;}
-  // Wheel articulation: each corner gets its own damped travel over the uneven surface.
-  for(let wi=0;wi<wheels.length;wi++){
-   const w=wheels[wi],front=wi%2===0,side=wi<2?-1:1;
-   const wave=Math.sin(car.position.x*.22+car.position.z*.17+wi*1.7)*.035+
-              Math.sin(car.position.z*.37-car.position.x*.11+wi)*.018;
-   const load=(front?(braking?-.065:(throttle ? .018 : 0)):((braking ? .025 : (throttle ? -.025 : 0))));
-   w.position.y=.5+wave+load+(Math.abs(steer)*.012*side);
-  }
-  if((Math.abs(lateral)>1.9||!onRoad)&&Math.abs(longitudinal)>4&&Math.random()<dt*24){
-   emitSnowSpray(Math.min(2.5,Math.abs(lateral)*.22+((!onRoad ? .8 : 0))));
-  }
-  for(const p of sprayParticles){
-   if(p.life<=0)continue;
-   p.life-=dt;p.mesh.position.x+=p.vx*dt;p.mesh.position.y+=p.vy*dt;p.mesh.position.z+=p.vz*dt;
-   p.vy-=3.8*dt;p.vx*=Math.exp(-1.3*dt);p.vz*=Math.exp(-1.3*dt);
-   p.mesh.material=sprayMat;p.mesh.visible=p.life>0;
-   p.mesh.scale.multiplyScalar(Math.max(.0,1-dt*1.15));
-  }
-  // Persistent short tire traces appear when the rear axle slides across packed snow.
-  if(Math.abs(lateral)>2.4&&Math.abs(longitudinal)>3&&performance.now()-lastSkid>65){lastSkid=performance.now();for(const side of [-.78,.78]){const p=car.localToWorld(new THREE.Vector3(side,.035,1.35));const mark=new THREE.Mesh(new THREE.BoxGeometry(.13,.012,.72),skidMat);mark.position.set(p.x,.012,p.z);mark.rotation.y=car.rotation.y;skidGroup.add(mark);skidMarks.push(mark)}}while(skidMarks.length>520){const old=skidMarks.shift();skidGroup.remove(old);old.geometry.dispose()}
-  for(const f of flakes){f.position.z+=Math.max(0,longitudinal)*dt*.5+dt*5;f.position.y-=dt*1.5;if(f.position.z>8){f.position.z=-130;f.position.y=18}if(f.position.y<0)f.position.y=18}
-  document.getElementById('speed').textContent=String(Math.round(speed)).padStart(3,'0');document.getElementById('gear').textContent=longitudinal< -1?'R':Math.abs(longitudinal)<.8?'N':String(gearIndex);elapsed=(performance.now()-raceStart)/1000;const mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=(elapsed%60).toFixed(1).padStart(4,'0');document.getElementById('timer').textContent='TIME '+mm+':'+ss;if(engineOsc&&audioCtx){const rpm=Math.max(38,engineRPM*.018);engineOsc.frequency.setTargetAtTime(rpm,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(.018+Math.min(speed/3000,.025),audioCtx.currentTime,.12)}
- }
-camera.fov=THREE.MathUtils.damp(camera.fov,64+Math.min(speed*.055,8),3.2,dt);camera.updateProjectionMatrix();
-if(mode===0){const followHeight=2.35+Math.min(speed*.004,0.28);const followDistance=8.4+Math.min(speed*.018,1.0);const target=car.localToWorld(new THREE.Vector3(0,followHeight,followDistance));camera.position.lerp(target,1-Math.exp(-4.2*dt));const aim=car.localToWorld(new THREE.Vector3(0,1.05,-6.8-Math.min(speed*.025,2.2)));camera.lookAt(aim)}else if(mode===1){const eye=car.localToWorld(new THREE.Vector3(-.48,1.58,.05));const look=car.localToWorld(new THREE.Vector3(-.48,1.45,-35));camera.position.lerp(eye,1-Math.exp(-9*dt));camera.lookAt(look)}else{const hood=car.localToWorld(new THREE.Vector3(0,1.95,-1.15));const look=car.localToWorld(new THREE.Vector3(0,1.3,-32));camera.position.lerp(hood,1-Math.exp(-9*dt));camera.lookAt(look)}
-// Keep the high-resolution shadow volume centered on the moving rally car.
-moonLight.position.set(car.position.x-35,car.position.y+55,car.position.z-28);
-moonLight.target.position.set(car.position.x,car.position.y,car.position.z);
-moonLight.target.updateMatrixWorld();
-moonLight.shadow.camera.updateProjectionMatrix();
-// Headlamps follow the car in world space in every camera mode.
-impactShake*=Math.exp(-5.5*dt);
-for(let i=0;i<tailLamps.length;i++){
- const side=i===0?-.72:.72;
- const p=car.localToWorld(new THREE.Vector3(side,.91,2.25));
- tailLamps[i].position.copy(p);
- tailLampMaterials[i].color.set(keys.brake?0xff1728:0x65101a);
 }
-for(let i=0;i<headlights.length;i++){
- const side=i===0?-.72:.72;
- const origin=car.localToWorld(new THREE.Vector3(side,.98,-2.28));
- const destination=car.localToWorld(new THREE.Vector3(side*.9,.05,-52));
- headlights[i].position.copy(origin);
- headlightTargets[i].position.copy(destination);
- headlights[i].intensity=started?68:0;
-}
-camera.position.x+=(Math.random()-.5)*impactShake*.24;camera.position.y+=(Math.random()-.5)*impactShake*.18;renderer.render(scene,camera)}
-animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75))});
-}catch(e){err.style.display='block';err.textContent='Ошибка 3D: '+(e&&e.message?e.message:'не удалось запустить графику');}
-})();
-</script></body></html>
+</script>
+</head>
+<body>
+<div id="app">
+<canvas id="webgl-canvas"></canvas>
+<div id="car-select-screen"></div>
+<div id="info-overlay" class="hidden">
+<div class="badge" id="info-badge">WINTER RALLY</div>
+<h1>KLUMGE · VAZ 2107</h1>
+<p id="info-car-name">Зимний ралли-заезд</p>
+<p id="info-controls" class="sub-text">WASD / стрелки · SPACE — ручник · SHIFT — ускорение</p>
+</div>
+<div id="mobile-controls" aria-label="Управление">
+<div class="touch-wheel-wrap"><div id="touch-wheel"><span>ВАЗ</span></div><small>РУЛЬ</small></div>
+<div class="touch-pedals">
+<button data-control="backward">ТОРМОЗ</button>
+<button data-control="forward">ГАЗ</button>
+<button data-control="drift">РУЧНИК</button>
+<button data-control="nitro">BOOST</button>
+</div>
+</div>
+<div id="error-screen" hidden></div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
