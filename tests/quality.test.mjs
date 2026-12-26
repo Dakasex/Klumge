@@ -126,6 +126,30 @@ test('KLUMGE NEXT renders the neon night city instead of the winter field', () =
   assert.match(html, /НЕОНОВЫЙ ГОРОД/);
 });
 
+test('KLUMGE NEXT city uses detailed facade atlases, street props and wet-road rendering', () => {
+  const next = fs.readFileSync(path.join(root, 'src-next/main.js'), 'utf8');
+  assert.match(next, /facade atlases keep draw calls manageable/);
+  assert.match(next, /new B\.DynamicTexture\("facade atlas/);
+  assert.match(next, /window emissive atlas/);
+  assert.match(next, /rooftop HVAC/);
+  assert.match(next, /storefront glazing/);
+  assert.match(next, /traffic signal housing/);
+  assert.match(next, /storm drain/);
+  assert.match(next, /wet asphalt microtexture/);
+  assert.match(next, /oil slick puddle/);
+  assert.match(next, /DefaultRenderingPipeline/);
+  assert.match(next, /GlowLayer/);
+});
+
+test('KLUMGE NEXT M5 includes cabin and performance details', () => {
+  const next = fs.readFileSync(path.join(root, 'src-next/main.js'), 'utf8');
+  assert.match(next, /M5 sport seat/);
+  assert.match(next, /M5 steering wheel/);
+  assert.match(next, /M5 ventilated brake disc/);
+  assert.match(next, /M5 forged alloy spoke/);
+  assert.match(next, /M5 wheel arch trim/);
+});
+
 test('KLUMGE NEXT includes reactive local AI traffic', () => {
   const next = fs.readFileSync(path.join(root, 'src-next/main.js'), 'utf8');
   assert.match(next, /function updateTrafficAI\(dt\)/);
