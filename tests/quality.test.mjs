@@ -68,3 +68,23 @@ test('the browser entry point loads the game and declares its module imports', (
   assert.match(html, /src="\.\/src\/main\.js"/);
   assert.match(html, /id="webgl-canvas"/);
 });
+
+test('high-end winter renderer profile is enabled without unbounded shadow settings', () => {
+  const setup = fs.readFileSync(path.join(root, 'src/scene/setup.js'), 'utf8');
+  const lighting = fs.readFileSync(path.join(root, 'src/scene/lighting.js'), 'utf8');
+  assert.match(setup, /powerPreference:\s*'high-performance'/);
+  assert.match(setup, /devicePixelRatio, 2\.5/);
+  assert.match(setup, /devicePixelRatio, 2\.0/);
+  assert.match(setup, /UnrealBloomPass/);
+  assert.match(lighting, /mapSize\.set\(4096,\s*4096\)/);
+});
+
+test('winter environment and road shoulders are part of the world', () => {
+  const environment = fs.readFileSync(path.join(root, 'src/scene/environment.js'), 'utf8');
+  const track = fs.readFileSync(path.join(root, 'src/scene/track.js'), 'utf8');
+  assert.match(environment, /const count=2100/);
+  assert.match(environment, /for\(let k=0;k<5;k\+\+\)/);
+  assert.match(environment, /snowy_forest_1k\.hdr/);
+  assert.match(track, /Soft raised snow shoulders/);
+  assert.match(track, /shoulderGeo\.computeVertexNormals\(\)/);
+});
