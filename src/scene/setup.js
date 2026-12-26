@@ -47,6 +47,8 @@ export function createSceneSetup(canvas) {
 
   // Cinematic highlight roll-off: subtle bloom only on lamps, headlights and bright snow.
   const composer = new EffectComposer(renderer);
+  composer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+  composer.setSize(window.innerWidth, window.innerHeight);
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.24, 0.55, 0.86));
   composer.addPass(new OutputPass());
