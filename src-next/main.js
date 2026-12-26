@@ -30,17 +30,17 @@ async function boot() {
     powerPreference: "high-performance", adaptToDeviceRatio: true
   });
   const scene = new B.Scene(engine);
-  scene.clearColor = new B.Color4(0.66, 0.77, 0.84, 1);
+  scene.clearColor = new B.Color4(.012, .022, .045, 1);
   scene.fogMode = B.Scene.FOGMODE_EXP2;
-  scene.fogColor = new B.Color3(0.68, 0.78, 0.84);
-  scene.fogDensity = 0.0022;
+  scene.fogColor = new B.Color3(.018, .028, .055);
+  scene.fogDensity = 0.0017;
   scene.environmentTexture = B.CubeTexture.CreateFromPrefilteredData(
     "https://assets.babylonjs.com/environments/environmentSpecular.env", scene
   );
   scene.imageProcessingConfiguration.toneMappingEnabled = true;
   scene.imageProcessingConfiguration.toneMappingType = B.ImageProcessingConfiguration.TONEMAPPING_ACES;
-  scene.imageProcessingConfiguration.exposure = 1.05;
-  scene.imageProcessingConfiguration.contrast = 1.12;
+  scene.imageProcessingConfiguration.exposure = 1.28;
+  scene.imageProcessingConfiguration.contrast = 1.24;
 
   const camera = new B.ArcRotateCamera("followCamera", Math.PI/2, 1.12, 12,
     new B.Vector3(0, 1.2, 0), scene);
@@ -50,81 +50,115 @@ async function boot() {
   camera.attachControl(canvas, true);
   camera.inputs.removeByType("ArcRotateCameraKeyboardMoveInput");
 
-  const hemi = new B.HemisphericLight("winterSky", new B.Vector3(0,1,0), scene);
-  hemi.intensity = 0.78; hemi.groundColor = new B.Color3(.26,.32,.37);
-  const sun = new B.DirectionalLight("winterSun", new B.Vector3(-.45,-1,.3), scene);
-  sun.position = new B.Vector3(100,160,-80); sun.intensity = 1.7;
-  const shadows = new B.ShadowGenerator(2048, sun);
-  shadows.useBlurExponentialShadowMap = true; shadows.blurKernel = 24;
-  shadows.setDarkness(.28);
+  const hemi = new B.HemisphericLight("cityAmbient", new B.Vector3(0,1,0), scene);
+  hemi.intensity = .22; hemi.diffuse = new B.Color3(.28,.36,.58); hemi.groundColor = new B.Color3(.035,.045,.08);
+  const moon = new B.DirectionalLight("moonLight", new B.Vector3(-.35,-1,.22), scene);
+  moon.position = new B.Vector3(80,130,-60); moon.intensity = .38;
+  const shadows = new B.ShadowGenerator(2048, moon);
+  shadows.useBlurExponentialShadowMap = true; shadows.blurKernel = 18;
+  shadows.setDarkness(.48);
 
-  const groundMat = new B.PBRMaterial("snow", scene);
-  groundMat.albedoColor = new B.Color3(.72,.79,.83);
-  groundMat.roughness = .96; groundMat.metallic = 0;
-  const ground = B.MeshBuilder.CreateGround("snowfield", {width:1800,height:1800,subdivisions:2}, scene);
-  ground.material = groundMat; ground.receiveShadows = true;
-
-  // A broad, gently winding road gives the first prototype a clear free-roam route.
-  const roadMat = new B.PBRMaterial("packedSnowRoad", scene);
-  roadMat.albedoColor = new B.Color3(.27,.34,.39); roadMat.roughness = .92;
-  const roadLeft = [], roadRight = [];
-  for (let i=0;i<=240;i++) {
-    const z = 360 - i*3;
-    const x = Math.sin(i*.027)*32 + Math.sin(i*.009)*18;
-    const nextZ = 360 - Math.min(i+1,240)*3;
-    const nextX = Math.sin(Math.min(i+1,240)*.027)*32 + Math.sin(Math.min(i+1,240)*.009)*18;
-    const dx = nextX-x, dz = nextZ-z, length = Math.hypot(dx,dz)||1;
-    const nx = -dz/length, nz = dx/length;
-    roadLeft.push(new B.Vector3(x+nx*8,.025,z+nz*8));
-    roadRight.push(new B.Vector3(x-nx*8,.025,z-nz*8));
+  // Neon coastal downtown: wet boulevard, art-deco blocks, palms and glowing windows.
+  const mat=(name,color,rough=.8,metal=0,emissive=null)=>{
+    const m=new B.PBRMaterial(name,scene);m.albedoColor=color;m.roughness=rough;m.metallic=metal;
+    if(emissive){m.emissiveColor=emissive;}
+    return m;
+  };
+  const asphalt=mat("rain soaked asphalt",new B.Color3(.018,.026,.043),.19,.48);
+  const concrete=mat("dark city concrete",new B.Color3(.075,.09,.12),.88,.08);
+  const sidewalkMat=mat("wet sidewalk",new B.Color3(.095,.12,.15),.3,.24);
+  const buildingMats=[
+    mat("hotel ivory",new B.Color3(.24,.25,.29),.72,.12),
+    mat("hotel midnight blue",new B.Color3(.035,.065,.12),.5,.25),
+    mat("hotel warm stone",new B.Color3(.25,.18,.16),.78,.08),
+    mat("hotel teal",new B.Color3(.035,.16,.17),.48,.2)
+  ];
+  const glassDark=mat("dark reflective glass",new B.Color3(.008,.025,.052),.12,.62);
+  const neonPink=mat("neon magenta",new B.Color3(.22,.015,.11),.25,.25,new B.Color3(1,.018,.28));
+  const neonCyan=mat("neon cyan",new B.Color3(.01,.12,.2),.22,.25,new B.Color3(.015,.55,1));
+  const neonGold=mat("neon amber",new B.Color3(.2,.08,.012),.25,.2,new B.Color3(1,.24,.025));
+  const windowWarm=mat("warm lit windows",new B.Color3(.12,.075,.025),.32,.08,new B.Color3(1,.34,.075));
+  const windowCool=mat("cool lit windows",new B.Color3(.015,.08,.13),.28,.15,new B.Color3(.025,.35,.8));
+  const palmMat=mat("palm trunk",new B.Color3(.22,.13,.075),.95);
+  const leafMat=mat("palm fronds",new B.Color3(.018,.12,.075),.88);
+  const ground=B.MeshBuilder.CreateGround("city ground",{width:620,height:1250},scene);
+  ground.position.z=-120;ground.material=concrete;ground.receiveShadows=true;
+  const road=B.MeshBuilder.CreateGround("neon boulevard",{width:30,height:1120},scene);
+  road.position.set(0,.035,-120);road.material=asphalt;road.receiveShadows=true;
+  const makeBox=(name,w,h,d,x,y,z,material)=>{
+    const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);
+    m.position.set(x,y,z);m.material=material;return m;
+  };
+  // Broad cross streets and sidewalks.
+  for(let z=-620;z<=420;z+=105){
+    const cross=B.MeshBuilder.CreateGround("cross street",{width:470,height:17},scene);
+    cross.position.set(0,.04,z);cross.material=asphalt;
+    for(let side of [-1,1]){
+      const walk=B.MeshBuilder.CreateGround("boulevard sidewalk",{width:8,height:104},scene);
+      walk.position.set(side*19,.09,z-48);walk.material=sidewalkMat;
+    }
   }
-  const road = B.MeshBuilder.CreateRibbon("winterRoad", {pathArray:[roadLeft,roadRight],sideOrientation:B.Mesh.DOUBLESIDE}, scene);
-  road.material = roadMat; road.receiveShadows = true;
-
-  // Instanced low-cost spruce forest.
-  const trunkMat = new B.StandardMaterial("spruceBark", scene);
-  trunkMat.diffuseColor = new B.Color3(.19,.16,.13);
-  const leafMat = new B.PBRMaterial("spruceNeedles", scene);
-  leafMat.albedoColor = new B.Color3(.075,.16,.17); leafMat.roughness = .94;
-  const snowMat = new B.PBRMaterial("spruceSnow", scene);
-  snowMat.albedoColor = new B.Color3(.78,.86,.9); snowMat.roughness = 1;
-  const trunk = B.MeshBuilder.CreateCylinder("trunkSource",{height:3.2,diameter:.48},scene); trunk.material=trunkMat; trunk.isVisible=false;
-  const tiers = [];
-  for(let k=0;k<3;k++){
-    const m=B.MeshBuilder.CreateCylinder("spruceTier"+k,{height:5.4-k*.75,diameterTop:0,diameterBottom:4.7-k*.72,tessellation:7},scene);
-    m.material=leafMat; m.isVisible=false; tiers.push(m);
+  for(let x of [-10.5,10.5]){
+    const line=makeBox("lane divider",.13,.025,1060,x,.07,-120,neonGold);
+    line.material=mat("lane paint "+x,new B.Color3(.55,.38,.12),.45,.05,new B.Color3(.35,.16,.025));
   }
-  const snowCaps=[];
-  for(let k=0;k<2;k++){
-    const m=B.MeshBuilder.CreateCylinder("snowTier"+k,{height:1.3,diameterTop:0,diameterBottom:3.3-k*.8,tessellation:7},scene);
-    m.material=snowMat; m.isVisible=false; snowCaps.push(m);
+  // Buildings: stepped silhouettes, facade glass, glowing window grids and neon rooflines.
+  let buildingIndex=0;
+  for(let side of [-1,1]){
+    for(let row=0;row<10;row++){
+      const z=-565+row*105+(side>0?24:0);
+      const x=side*(39+(row%3)*8);
+      const width=25+(row%3)*5,depth=64+(row%2)*13,height=36+(row%4)*13;
+      const base=makeBox("downtown tower "+buildingIndex,width,height,depth,x,height/2,z,buildingMats[buildingIndex%buildingMats.length]);
+      base.receiveShadows=true;
+      makeBox("glass facade "+buildingIndex,width*.82,height*.84,.12,x,height*.53,z-depth/2-.08,glassDark);
+      const cols=5,rows=Math.max(4,Math.floor(height/5));
+      for(let ix=0;ix<cols;ix++)for(let iy=0;iy<rows;iy++){
+        if((ix+iy+buildingIndex)%4===0)continue;
+        const wm=(ix+iy+buildingIndex)%3===0?windowCool:windowWarm;
+        makeBox("lit window",2.4,2.1,.16,x+(ix-(cols-1)/2)*(width*.145),4+iy*4.3,z-depth/2-.19,wm);
+      }
+      const trim=buildingIndex%2?neonCyan:neonPink;
+      makeBox("neon roofline",width+1,.22,.28,x,height+.15,z-depth/2-.16,trim);
+      makeBox("vertical neon",.18,height*.78,.24,x-side*(width/2-.8),height*.52,z-depth/2-.2,trim);
+      if(row%3===0){
+        makeBox("neon sign panel",width*.56,4,.35,x,height*.38,z-depth/2-.38,buildingIndex%2?neonPink:neonCyan);
+        makeBox("sign face",width*.48,2.7,.08,x,height*.38,z-depth/2-.59,glassDark);
+      }
+      buildingIndex++;
+    }
   }
-  const forest = [];
-  let seed=81273;
-  const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-  for(let i=0;i<460;i++){
-    const z=rand()*720-360;
-    const side=rand()<.5?-1:1;
-    const x=side*(15+rand()*105);
-    const scale=.72+rand()*1.25;
-    const root=new B.TransformNode("spruce"+i,scene);
-    root.position.set(x,0,z); root.scaling.setAll(scale);
-    const t=trunk.createInstance("trunk"+i); t.parent=root; t.isVisible=true;
-    for(let k=0;k<3;k++){const a=tiers[k].createInstance("leaf"+i+"_"+k);a.parent=root;a.position.y=1.5+k*1.25;a.isVisible=true;}
-    for(let k=0;k<2;k++){const a=snowCaps[k].createInstance("snowcap"+i+"_"+k);a.parent=root;a.position.y=3.0+k*1.45;a.scaling.set(.9, .34,.9);a.isVisible=true;}
-    forest.push(root);
+  // Palm trees line the sidewalks and cross streets.
+  for(let side of [-1,1])for(let i=0;i<18;i++){
+    const z=-590+i*57;
+    const root=new B.TransformNode("palm tree",scene);root.position.set(side*(24+(i%2)*2),0,z);
+    const trunk=B.MeshBuilder.CreateCylinder("palm trunk",{height:8.5,diameterTop:.2,diameterBottom:.48,tessellation:8},scene);
+    trunk.parent=root;trunk.position.y=4.25;trunk.material=palmMat;trunk.rotation.z=side*.035;
+    for(let k=0;k<7;k++){
+      const frond=makeBox("palm frond",.22,.12,5.2,0,0,0,leafMat);
+      frond.parent=root;frond.position.set(0,8.35,0);frond.rotation.y=k*Math.PI*2/7;
+      frond.rotation.x=-.22;
+    }
+    const uplight=new B.PointLight("palm uplight",new B.Vector3(side*24,3,z),scene);
+    uplight.diffuse=side>0?new B.Color3(.05,.35,.9):new B.Color3(.8,.04,.3);uplight.intensity=.8;uplight.range=17;
   }
-
-  // Snow particle field.
-  const snow = new B.ParticleSystem("fallingSnow", 6500, scene);
-  snow.particleTexture = new B.Texture("https://playground.babylonjs.com/textures/flare.png",scene);
-  snow.emitter = B.Vector3.Zero();
-  snow.minEmitBox = new B.Vector3(-85,8,-85); snow.maxEmitBox = new B.Vector3(85,55,85);
-  snow.color1 = new B.Color4(.92,.97,1,.8); snow.color2 = new B.Color4(.72,.84,.92,.6);
-  snow.minSize=.035; snow.maxSize=.11; snow.minLifeTime=5; snow.maxLifeTime=11;
-  snow.emitRate=780; snow.gravity=new B.Vector3(-.25,-2.8,0);
-  snow.direction1=new B.Vector3(-.2,-1,-.1); snow.direction2=new B.Vector3(.2,-1,.1);
-  snow.minEmitPower=.2; snow.maxEmitPower=.8; snow.start();
+  // Street lamps with pools of warm light.
+  for(let side of [-1,1])for(let i=0;i<12;i++){
+    const z=-590+i*88,x=side*17.2;
+    const pole=B.MeshBuilder.CreateCylinder("streetlight pole",{height:7,diameter:.12},scene);
+    pole.position.set(x,3.5,z);pole.material=glassDark;
+    makeBox("streetlight arm",2.2,.12,.12,x-side*1,6.8,z,glassDark);
+    const bulb=makeBox("streetlight bulb",.35,.18,.35,x-side*2,6.65,z,neonGold);
+    const light=new B.PointLight("street pool",new B.Vector3(x-side*2,6.2,z),scene);
+    light.diffuse=new B.Color3(1,.35,.12);light.intensity=1.15;light.range=24;
+  }
+  // Crosswalks, curb strips and reflective puddle accents.
+  for(let z=-570;z<420;z+=105){
+    for(let i=-5;i<=5;i++){
+      makeBox("crosswalk stripe",1.25,.025,7,i*1.65,.085,z-10,mat("crosswalk paint "+z+" "+i,new B.Color3(.34,.4,.47),.3,.1,new B.Color3(.08,.1,.13)));
+    }
+  }
+  const roadCenterX=()=>0;
 
   // Player vehicle: a detailed procedural M5-inspired sports sedan.
   const m5Root = new B.TransformNode("m5SportsSedan", scene);
@@ -179,14 +213,14 @@ async function boot() {
   const activeCar=m5Root;
   camera.lockedTarget=activeCar;
 
-  // Local traffic AI: vehicles follow the road, keep distance and react to the player.
+  // Local traffic AI: vehicles cruise the boulevard, keep distance and react to the player.
   const trafficPaints=[new B.Color3(.16,.19,.22),new B.Color3(.42,.055,.035),new B.Color3(.58,.61,.63),new B.Color3(.12,.22,.19)];
   const trafficCars=[];
   const trafficRubber=new B.StandardMaterial("trafficRubber",scene);trafficRubber.diffuseColor=new B.Color3(.018,.02,.023);
   const trafficGlass=new B.StandardMaterial("trafficGlass",scene);trafficGlass.diffuseColor=new B.Color3(.025,.045,.06);
   const trafficHead=new B.StandardMaterial("trafficHeadlamps",scene);trafficHead.emissiveColor=new B.Color3(.85,.9,1);
   const trafficTail=new B.StandardMaterial("trafficTailLamps",scene);trafficTail.emissiveColor=new B.Color3(.8,.025,.012);
-  const roadCenterX=z=>{const i=(360-z)/3;return Math.sin(i*.027)*32+Math.sin(i*.009)*18;};
+  const roadCenterX=()=>0;
   function makeTrafficCar(index){
     const root=new B.TransformNode("AI traffic car "+index,scene);
     const paintMat=new B.StandardMaterial("traffic paint "+index,scene);paintMat.diffuseColor=trafficPaints[index%trafficPaints.length];
@@ -202,7 +236,7 @@ async function boot() {
       box("traffic tail light",.34,.12,.08,side*.59,.9,2.09,trafficTail);
       for(const z of [-1.35,1.35]){const wheel=B.MeshBuilder.CreateCylinder("traffic wheel",{height:.2,diameter:.78,tessellation:16},scene);wheel.parent=root;wheel.rotation.z=Math.PI/2;wheel.position.set(side*.91,.43,z);wheel.material=trafficRubber;}
     }
-    const startZ=270-index*82,lane=index%2===0?-3.2:3.2;
+    const startZ=270-index*82,lane=index%2===0?-4.2:4.2;
     root.position.set(roadCenterX(startZ)+lane,0,startZ);
     return {root,z:startZ,lane,speed:10.5+(index%4)*1.6,targetSpeed:10.5+(index%4)*1.6,index,collisionCooldown:0};
   }
@@ -344,14 +378,12 @@ async function boot() {
     activeCar.rotation.set(bodyPitch,Math.PI+yaw,bodyRoll);
     camera.lockedTarget=activeCar;
     camera.alpha=B.Scalar.Lerp(camera.alpha,Math.PI/2+yaw,1-Math.exp(-3.2*dt));
-    snow.emitter.copyFrom(activeCar.position);
-    for(const tree of forest){if(Math.abs(tree.position.z-activeCar.position.z)>430){tree.position.z=activeCar.position.z+(tree.position.z>activeCar.position.z?-720:720);}}
     const wheelSpin=speed*dt/.51;
     for(const part of m5RollingParts)part.rotation.x+=wheelSpin;
     rearLamp.emissiveColor.set(.8,brake ? .12 : .018,brake ? .008 : .012);
     trafficTail.emissiveColor.set(.8,brake ? .11 : .025,brake ? .006 : .012);
     speedEl.innerHTML=Math.round(Math.abs(speed)*3.6)+" <small>КМ/Ч</small>";
-    if(elapsed>1)statusEl.textContent="KLUMGE NEXT · динамика шин и подвески · ИИ-трафик";
+    if(elapsed>1)statusEl.textContent="KLUMGE CITY · НЕОНОВЫЙ ГОРОД · ИИ-ТРАФИК";
     scene.render();
   });
   window.addEventListener("resize",()=>engine.resize());
