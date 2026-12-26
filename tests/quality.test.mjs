@@ -115,6 +115,17 @@ test('KLUMGE NEXT starts with the M5 and does not load or offer the VAZ-2107', (
   assert.doesNotMatch(html, /data-control="vehicle"/);
 });
 
+test('KLUMGE NEXT renders the neon night city instead of the winter field', () => {
+  const next = fs.readFileSync(path.join(root, 'src-next/main.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'next.html'), 'utf8');
+  assert.match(next, /Neon coastal downtown/);
+  assert.match(next, /rain soaked asphalt/);
+  assert.match(next, /Palm trees line the sidewalks/);
+  assert.match(next, /neon boulevard/);
+  assert.doesNotMatch(next, /Snow particle field|snowfield|fallingSnow/);
+  assert.match(html, /НЕОНОВЫЙ ГОРОД/);
+});
+
 test('KLUMGE NEXT includes reactive local AI traffic', () => {
   const next = fs.readFileSync(path.join(root, 'src-next/main.js'), 'utf8');
   assert.match(next, /function updateTrafficAI\(dt\)/);
