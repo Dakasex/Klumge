@@ -321,7 +321,7 @@ async function boot() {
   puddleMat.alpha=.72;puddleMat.transparencyMode=B.Material.MATERIAL_ALPHABLEND;
   for(let i=0;i<38;i++){
     const puddle=B.MeshBuilder.CreateDisc("asphalt puddle",{radius:1.4+(i%4)*.7,tessellation:20},scene);
-    puddle.rotation.x=Math.PI/2;puddle.scaling.x=1.5+(i%3);puddle.scaling.y=.42+(i%4)*.12;
+    puddle.rotation.x=-Math.PI/2;puddle.scaling.x=1.5+(i%3);puddle.scaling.y=.42+(i%4)*.12;
     puddle.position.set(((i*17)%25)-12,.079,-590+i*27);puddle.material=puddleMat;
   }
   // Neon signage, luminous trim and restrained bloom.
