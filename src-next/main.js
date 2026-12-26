@@ -42,7 +42,7 @@ async function boot() {
   scene.imageProcessingConfiguration.exposure = 1.28;
   scene.imageProcessingConfiguration.contrast = 1.24;
 
-  const camera = new B.ArcRotateCamera("followCamera", Math.PI/2, 1.12, 12,
+  const camera = new B.ArcRotateCamera("followCamera", 0, 1.12, 12,
     new B.Vector3(0, 1.2, 0), scene);
   camera.lowerRadiusLimit = 6; camera.upperRadiusLimit = 22;
   camera.lowerBetaLimit = 0.55; camera.upperBetaLimit = 1.42;
@@ -647,7 +647,7 @@ async function boot() {
     activeCar.position.y=bodyHeave;
     activeCar.rotation.set(bodyPitch,Math.PI+yaw,bodyRoll);
     camera.lockedTarget=activeCar;
-    camera.alpha=B.Scalar.Lerp(camera.alpha,Math.PI/2+yaw,1-Math.exp(-3.2*dt));
+    camera.alpha=B.Scalar.Lerp(camera.alpha,yaw,1-Math.exp(-3.2*dt));
     const wheelSpin=speed*dt/.51;
     for(const part of m5RollingParts)part.rotation.x+=wheelSpin;
     rearLamp.emissiveColor.set(.8,brake ? .12 : .018,brake ? .008 : .012);
