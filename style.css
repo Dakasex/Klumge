@@ -1077,3 +1077,6 @@ html, body {
 .touch-pedals button[data-control="forward"]{background:#b4d9e8;color:#07131c}
 .touch-pedals button:active{transform:scale(.96);filter:brightness(1.25)}
 @media(max-width:900px),(pointer:coarse){#mobile-controls{display:flex}#info-overlay{top:10px;left:10px;padding:10px 12px;max-width:65vw}#info-overlay h1{font-size:13px}#info-overlay p{font-size:10px}.menu-content{max-height:100dvh;padding:12px}.cars-grid{grid-template-columns:1fr;max-width:420px;gap:10px}.car-card{padding:12px 14px;gap:8px}.car-preview-box{display:none}.menu-header{gap:4px}.menu-title{font-size:20px}}
+
+.cars-grid:has(.car-card:only-child){grid-template-columns:minmax(280px,460px);justify-content:center}
+#mobile-controls{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
