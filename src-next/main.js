@@ -294,35 +294,72 @@ async function boot() {
       });
     }
   });
-  let speed=0, yaw=0, steer=0;
+  // Lightweight vehicle dynamics: longitudinal/lateral tyre response, yaw inertia,
+  // steering geometry and spring-damper body movement. Not a deformable soft-body solver.
+  let speed=0, yaw=0, steer=0, lateralSpeed=0, yawRate=0, bodyHeave=0, bodyHeaveVelocity=0;
+  let bodyPitch=0, bodyRoll=0;
   const clock = new B.Clock();
   let elapsed=0;
+  const rayGround=[ground,road];
+  const wheelOffsets=[[-.82,-1.42],[.82,-1.42],[-.82,1.42],[.82,1.42]];
+  const suspensionRay=new B.Ray(B.Vector3.Zero(),new B.Vector3(0,-1,0),2.2);
+  function sampleSuspension(){
+    let total=0,hits=0;
+    for(const [x,z] of wheelOffsets){
+      const p=activeCar.position.add(new B.Vector3(x,1.45,z));
+      suspensionRay.origin.copyFrom(p);
+      const hit=scene.pickWithRay(suspensionRay,m=>rayGround.includes(m),false);
+      if(hit?.hit&&hit.pickedPoint){total+=Math.max(0,1.45-hit.distance-.48);hits++;}
+    }
+    return hits?total/hits:0;
+  }
   engine.runRenderLoop(()=>{
-    const dt=Math.min(clock.getDelta(),.05); elapsed+=dt;
+    const dt=Math.min(clock.getDelta(),.04); elapsed+=dt;
     updateTrafficAI(dt);
     const throttle=keys.has("KeyW")||keys.has("ArrowUp");
     const brake=keys.has("KeyS")||keys.has("ArrowDown");
     const left=keys.has("KeyA")||keys.has("ArrowLeft");
     const right=keys.has("KeyD")||keys.has("ArrowRight");
-    if(keys.has("KeyR")){speed=0;yaw=0;activeCar.position.set(0,0,0);activeCar.rotation.y=Math.PI;}
-    const targetSteer=(left?1:0)-(right?1:0);
-    steer += (targetSteer-steer)*(1-Math.exp(-7*dt));
-    speed += (throttle?10:0)*dt;
-    speed -= (brake?18:0)*dt;
-    const resistance = (throttle || brake) ? 0.34 : 1.25;
-    speed *= Math.exp(-resistance*dt);
-    speed = B.Scalar.Clamp(speed,-7,34);
-    yaw += steer * Math.min(Math.abs(speed)/7,1) * Math.sign(speed||1) * 0.72 * dt;
-    activeCar.rotation.y = Math.PI + yaw;
-    const heading = new B.Vector3(Math.sin(yaw),0,-Math.cos(yaw));
-    activeCar.position.addInPlace(heading.scale(speed*dt));
-    activeCar.position.y = 0;
-    camera.lockedTarget = activeCar;
-    camera.alpha = B.Scalar.Lerp(camera.alpha, Math.PI/2+yaw, 1-Math.exp(-3.2*dt));
+    if(keys.has("KeyR")){
+      speed=0;yaw=0;steer=0;lateralSpeed=0;yawRate=0;
+      activeCar.position.set(0,0,0);activeCar.rotation.set(0,Math.PI,0);
+    }
+    const input=(left?1:0)-(right?1:0);
+    steer+=(input-steer)*(1-Math.exp(-5.5*dt));
+    const forward=new B.Vector3(Math.sin(yaw),0,-Math.cos(yaw));
+    const side=new B.Vector3(Math.cos(yaw),0,Math.sin(yaw));
+    // Engine, brake and rolling resistance.
+    speed+=(throttle?9.2:0)*dt;
+    if(brake)speed-=Math.sign(speed||1)*Math.min(Math.abs(speed),19*dt);
+    speed*=Math.exp(-((throttle||brake)?.22:.62)*dt);
+    speed=B.Scalar.Clamp(speed,-9,43);
+    // Lateral tyre grip fades with speed, allowing controllable winter slides.
+    lateralSpeed+=(-lateralSpeed*(brake?.75:2.4))*dt;
+    const slipGrip=B.Scalar.Clamp(1-Math.abs(speed)/62,.28,1);
+    lateralSpeed*=Math.exp(-slipGrip*1.35*dt);
+    const wheelbase=2.72, maxAngle=.48;
+    const desiredYawRate=Math.tan(steer*maxAngle)*speed/wheelbase;
+    yawRate+=(desiredYawRate-yawRate)*(1-Math.exp(-3.8*dt));
+    yaw+=yawRate*dt;
+    const velocity=forward.scale(speed).add(side.scale(lateralSpeed));
+    activeCar.position.addInPlace(velocity.scale(dt));
+    // Four suspension ray samples drive spring/damper heave and visual pitch/roll.
+    const compression=sampleSuspension();
+    const targetHeave=B.Scalar.Clamp(compression-.45,-.16,.22);
+    const springAccel=(targetHeave-bodyHeave)*42-bodyHeaveVelocity*9.5;
+    bodyHeaveVelocity+=springAccel*dt;bodyHeave+=bodyHeaveVelocity*dt;
+    const accelPitch=throttle?-.045:brake?.095:0;
+    bodyPitch+=(accelPitch-bodyPitch)*(1-Math.exp(-3.8*dt));
+    const targetRoll=B.Scalar.Clamp(-steer*speed*.006,-.12,.12);
+    bodyRoll+=(targetRoll-bodyRoll)*(1-Math.exp(-4.5*dt));
+    activeCar.position.y=bodyHeave;
+    activeCar.rotation.set(bodyPitch,Math.PI+yaw,bodyRoll);
+    camera.lockedTarget=activeCar;
+    camera.alpha=B.Scalar.Lerp(camera.alpha,Math.PI/2+yaw,1-Math.exp(-3.2*dt));
     snow.emitter.copyFrom(activeCar.position);
     for(const tree of forest){if(Math.abs(tree.position.z-activeCar.position.z)>430){tree.position.z=activeCar.position.z+(tree.position.z>activeCar.position.z?-720:720);}}
-    speedEl.innerHTML = Math.round(Math.abs(speed)*3.6)+" <small>КМ/Ч</small>";
-    if(elapsed>1) statusEl.textContent = "KLUMGE NEXT · ИИ-трафик активен · свободная езда";
+    speedEl.innerHTML=Math.round(Math.abs(speed)*3.6)+" <small>КМ/Ч</small>";
+    if(elapsed>1)statusEl.textContent="KLUMGE NEXT · динамика шин и подвески · ИИ-трафик";
     scene.render();
   });
   window.addEventListener("resize",()=>engine.resize());
