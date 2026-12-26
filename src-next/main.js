@@ -135,9 +135,46 @@ async function boot() {
   // Prototype driving controls. This is intentionally a first migration milestone,
   // not the final suspension/tyre simulation; full vehicle physics is the next stage.
   const keys = new Set();
+  const controlCodes = {left:"ArrowLeft",right:"ArrowRight",gas:"ArrowUp",brake:"ArrowDown"};
+  const clearControls = () => {
+    for (const code of Object.values(controlCodes)) keys.delete(code);
+    document.querySelectorAll("[data-control].active").forEach(button=>button.classList.remove("active"));
+  };
   window.addEventListener("keydown", e=>{keys.add(e.code); if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();});
   window.addEventListener("keyup", e=>keys.delete(e.code));
-  window.addEventListener("blur",()=>keys.clear());
+  window.addEventListener("blur",()=>{keys.clear();clearControls();});
+  document.querySelectorAll("[data-control]").forEach(button=>{
+    const action=button.dataset.control;
+    if(controlCodes[action]){
+      const press=e=>{
+        e.preventDefault();
+        button.classList.add("active");
+        keys.add(controlCodes[action]);
+        try{button.setPointerCapture(e.pointerId);}catch{}
+      };
+      const release=e=>{
+        e.preventDefault();
+        button.classList.remove("active");
+        keys.delete(controlCodes[action]);
+      };
+      button.addEventListener("pointerdown",press);
+      button.addEventListener("pointerup",release);
+      button.addEventListener("pointercancel",release);
+      button.addEventListener("lostpointercapture",release);
+      button.addEventListener("contextmenu",e=>e.preventDefault());
+    } else if(action==="reset"){
+      button.addEventListener("click",()=>keys.add("KeyR"));
+      button.addEventListener("pointerdown",()=>button.classList.add("active"));
+      button.addEventListener("pointerup",()=>{button.classList.remove("active");keys.delete("KeyR");});
+      button.addEventListener("pointercancel",()=>{button.classList.remove("active");keys.delete("KeyR");});
+    } else if(action==="camera"){
+      button.addEventListener("click",()=>{
+        camera.radius = camera.radius < 10 ? 16 : 8;
+        button.classList.add("active");
+        setTimeout(()=>button.classList.remove("active"),160);
+      });
+    }
+  });
   let speed=0, yaw=0, steer=0;
   const clock = new B.Clock();
   let elapsed=0;
