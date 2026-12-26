@@ -30,10 +30,10 @@ async function boot() {
     powerPreference: "high-performance", adaptToDeviceRatio: true
   });
   const scene = new B.Scene(engine);
-  scene.clearColor = new B.Color4(.012, .022, .045, 1);
+  scene.clearColor = new B.Color4(.58, .70, .82, 1);
   scene.fogMode = B.Scene.FOGMODE_EXP2;
-  scene.fogColor = new B.Color3(.018, .028, .055);
-  scene.fogDensity = 0.0017;
+  scene.fogColor = new B.Color3(.68, .77, .86);
+  scene.fogDensity = 0.0025;
   scene.environmentTexture = B.CubeTexture.CreateFromPrefilteredData(
     "https://assets.babylonjs.com/environments/environmentSpecular.env", scene
   );
@@ -51,9 +51,9 @@ async function boot() {
   camera.inputs.removeByType("ArcRotateCameraKeyboardMoveInput");
 
   const hemi = new B.HemisphericLight("cityAmbient", new B.Vector3(0,1,0), scene);
-  hemi.intensity = .22; hemi.diffuse = new B.Color3(.28,.36,.58); hemi.groundColor = new B.Color3(.035,.045,.08);
+  hemi.intensity = .82; hemi.diffuse = new B.Color3(.78,.86,.98); hemi.groundColor = new B.Color3(.32,.39,.48);
   const moon = new B.DirectionalLight("moonLight", new B.Vector3(-.35,-1,.22), scene);
-  moon.position = new B.Vector3(80,130,-60); moon.intensity = .38;
+  moon.position = new B.Vector3(-80,160,-60); moon.intensity = .82; moon.diffuse = new B.Color3(.78,.86,1);
   const shadows = new B.ShadowGenerator(2048, moon);
   shadows.useBlurExponentialShadowMap = true; shadows.blurKernel = 18;
   shadows.setDarkness(.48);
@@ -64,7 +64,7 @@ async function boot() {
     if(emissive){m.emissiveColor=emissive;}
     return m;
   };
-  const asphalt=mat("rain soaked asphalt",new B.Color3(.018,.026,.043),.24,.32);
+  const asphalt=mat("winter packed snow road",new B.Color3(.19,.24,.29),.72,.08);
   const asphaltTex=new B.DynamicTexture("wet asphalt microtexture",{width:1024,height:1024},scene,false);
   const asphaltCtx=asphaltTex.getContext();
   asphaltCtx.fillStyle="#151d29";asphaltCtx.fillRect(0,0,1024,1024);
@@ -93,8 +93,8 @@ async function boot() {
   asphalt.albedoTexture=asphaltTex;asphalt.bumpTexture=asphaltNormal;
   asphalt.bumpTexture.level=.22;
   asphalt.metallic=.58;asphalt.roughness=.17;
-  const concrete=mat("dark city concrete",new B.Color3(.075,.09,.12),.88,.08);
-  const sidewalkMat=mat("wet sidewalk",new B.Color3(.095,.12,.15),.3,.24);
+  const concrete=mat("deep snow field",new B.Color3(.78,.84,.9),.94,.0);
+  const sidewalkMat=mat("snow shoulder",new B.Color3(.86,.9,.95),.95,.0);
   const buildingMats=[
     mat("hotel ivory",new B.Color3(.24,.25,.29),.72,.12),
     mat("hotel midnight blue",new B.Color3(.035,.065,.12),.5,.25),
@@ -359,10 +359,59 @@ async function boot() {
   pipeline.bloomWeight=.28;pipeline.bloomKernel=48;
   pipeline.imageProcessingEnabled=true;
   const roadCenterX=()=>0;
-  // Freeze static downtown geometry and exclude it from pointer/ray picking; road and ground stay ray-queryable for suspension.
+  // Replace the neon city dressing with an original alpine winter environment.
+  // The BeamNG mod is used as visual reference only; its map files are not redistributed.
+  for(const mesh of scene.meshes){
+    if(mesh!==ground&&mesh!==road){mesh.setEnabled(false);mesh.isPickable=false;}
+  }
+  for(const light of scene.lights){
+    if(light!==hemi&&light!==moon){light.setEnabled(false);}
+  }
+  ground.material=concrete; ground.position.y=-.12;
+  road.material=asphalt; road.position.y=.018;
+  scene.imageProcessingConfiguration.exposure=1.02;
+  scene.imageProcessingConfiguration.contrast=1.08;
+  const snowMat=mat("fresh powder snow",new B.Color3(.88,.93,.98),.98,0);
+  const pineMat=mat("dark alpine pine",new B.Color3(.035,.095,.075),.94,0);
+  const pineShadow=mat("pine shadow",new B.Color3(.018,.045,.042),.96,0);
+  const rockMat=mat("blue grey mountain rock",new B.Color3(.25,.32,.4),.96,0);
+  const ridgeMat=mat("snow capped peaks",new B.Color3(.78,.85,.92),.98,0);
+  // Snow banks alongside the long driving route.
+  for(const side of [-1,1]){
+    const bank=B.MeshBuilder.CreateGround("snow bank",{width:9,height:1120},scene);
+    bank.position.set(side*19,.02,-120);bank.material=snowMat;bank.isPickable=false;
+    for(let i=0;i<34;i++){
+      const z=-650+i*32;
+      const mound=B.MeshBuilder.CreateSphere("snow drift",{diameter:1},scene);
+      mound.scaling.set(2.4,.42,4.2);mound.position.set(side*(16.8+(i%3)*.65),.34,z);
+      mound.material=snowMat;mound.isPickable=false;
+    }
+  }
+  // Layered mountain ridges on both horizons.
+  for(let side of [-1,1])for(let i=0;i<13;i++){
+    const z=-650+i*48;
+    const peak=B.MeshBuilder.CreateCylinder("alpine mountain",{diameterTop:0,diameterBottom:105,height:65+(i%4)*19,tessellation:5},scene);
+    peak.position.set(side*(105+(i%3)*13),20,z);peak.material=rockMat;peak.isPickable=false;
+    const cap=B.MeshBuilder.CreateCylinder("snow cap",{diameterTop:0,diameterBottom:54,height:28+(i%3)*8,tessellation:5},scene);
+    cap.position.set(peak.position.x,peak.position.y+peak.scaling.y*0+37+(i%4)*7,z);cap.material=ridgeMat;cap.isPickable=false;
+  }
+  // Dense conifer forest; shared materials and simple silhouettes keep the scene mobile-friendly.
+  for(let side of [-1,1])for(let i=0;i<74;i++){
+    const z=-660+i*15+(i%3)*3;
+    const x=side*(29+(i%5)*5);
+    const trunk=B.MeshBuilder.CreateCylinder("pine trunk",{height:3.4,diameter:.42,tessellation:7},scene);
+    trunk.position.set(x,1.7,z);trunk.material=rockMat;trunk.isPickable=false;
+    for(let tier=0;tier<3;tier++){
+      const crown=B.MeshBuilder.CreateCylinder("pine crown",{diameterTop:0,diameterBottom:4.7-tier*.75,height:4.8,tessellation:7},scene);
+      crown.position.set(x,3.2+tier*2.15,z);crown.material=tier===0?pineShadow:pineMat;crown.isPickable=false;
+    }
+    const dust=B.MeshBuilder.CreateSphere("pine snow dust",{diameter:1},scene);
+    dust.scaling.set(2.4,.18,2.4);dust.position.set(x,7.7,z);dust.material=snowMat;dust.isPickable=false;
+  }
   scene.skipPointerMovePicking=true;
   for(const mesh of scene.meshes){
-    if(mesh!==ground&&mesh!==road){mesh.isPickable=false;mesh.freezeWorldMatrix();}
+    mesh.isPickable=false;
+    if(mesh!==ground&&mesh!==road)mesh.freezeWorldMatrix();
   }
 
   // Player vehicle: a detailed procedural M5-inspired sports sedan.
@@ -459,20 +508,20 @@ async function boot() {
   let firstPersonView=false;
   for(const carMesh of activeCar.getChildMeshes())shadows.addShadowCaster(carMesh);
   // Fine rain streaks around the player; emitter follows the car without moving the world.
-  const rainTexture=new B.DynamicTexture("rain streak sprite",{width:16,height:64},scene,true);
+  const rainTexture=new B.DynamicTexture("falling snow sprite",{width:32,height:32},scene,true);
   const rainCtx=rainTexture.getContext();
-  rainCtx.clearRect(0,0,16,64);
+  rainCtx.clearRect(0,0,32,32);
   const rainGradient=rainCtx.createLinearGradient(0,0,0,64);
   rainGradient.addColorStop(0,"rgba(150,195,255,0)");
   rainGradient.addColorStop(.35,"rgba(170,210,255,.55)");
   rainGradient.addColorStop(1,"rgba(205,225,255,0)");
   rainCtx.fillStyle=rainGradient;rainCtx.fillRect(6,0,4,64);rainTexture.update(true);
-  const rain=new B.ParticleSystem("night rain",420,scene);
+  const rain=new B.ParticleSystem("alpine snowfall",560,scene);
   rain.particleTexture=rainTexture;rain.emitter=new B.Vector3(0,18,0);
-  rain.minEmitBox=new B.Vector3(-22,0,-38);rain.maxEmitBox=new B.Vector3(22,0,28);
-  rain.direction1=new B.Vector3(-.6,-18,-.3);rain.direction2=new B.Vector3(.6,-24,.3);
-  rain.minEmitPower=.7;rain.maxEmitPower=1.35;rain.minLifeTime=.7;rain.maxLifeTime=1.25;
-  rain.minSize=.018;rain.maxSize=.04;rain.emitRate=260;
+  rain.minEmitBox=new B.Vector3(-48,0,-60);rain.maxEmitBox=new B.Vector3(48,0,50);
+  rain.direction1=new B.Vector3(-1.5,-2.8,-.6);rain.direction2=new B.Vector3(1.5,-4.8,.6);
+  rain.minEmitPower=.15;rain.maxEmitPower=.5;rain.minLifeTime=5;rain.maxLifeTime=9;
+  rain.minSize=.045;rain.maxSize=.12;rain.emitRate=180;
   rain.gravity=new B.Vector3(0,-1.2,0);rain.color1=new B.Color4(.42,.56,.78,.28);
   rain.color2=new B.Color4(.62,.72,.92,.16);rain.colorDead=new B.Color4(.4,.5,.7,0);
   rain.blendMode=B.ParticleSystem.BLENDMODE_STANDARD;rain.start();
