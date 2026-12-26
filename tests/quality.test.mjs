@@ -120,7 +120,7 @@ test('KLUMGE NEXT renders the neon night city instead of the winter field', () =
   const html = fs.readFileSync(path.join(root, 'next.html'), 'utf8');
   assert.match(next, /Neon coastal downtown/);
   assert.match(next, /rain soaked asphalt/);
-  assert.match(next, /Palm trees line the sidewalks/);
+  assert.match(next, /Palm trees: curved trunks/);
   assert.match(next, /neon boulevard/);
   assert.doesNotMatch(next, /Snow particle field|snowfield|fallingSnow/);
   assert.match(html, /НЕОНОВЫЙ ГОРОД/);
