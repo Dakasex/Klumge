@@ -180,7 +180,7 @@ function animate(){
   if(Math.abs(car.position.x)>185||Math.abs(car.position.z)>185){car.position.x=THREE.MathUtils.clamp(car.position.x,-185,185);car.position.z=THREE.MathUtils.clamp(car.position.z,-185,185);vx*=.25;vz*=.25}
   speed=Math.abs(longitudinal)*3.6;
   bodyRoll=THREE.MathUtils.damp(bodyRoll,-steer*Math.min(Math.abs(longitudinal)*.018,.16),5,dt);
-  bodyPitch=THREE.MathUtils.damp(bodyPitch,(throttle?-.025:braking?.045:0),4,dt);
+  bodyPitch=THREE.MathUtils.damp(bodyPitch,(throttle?-.025:(braking ? .045 : 0)),4,dt);
   car.rotation.z=bodyRoll;car.rotation.x=bodyPitch;
   for(let wi=0;wi<wheels.length;wi++){const w=wheels[wi];w.rotation.x-=longitudinal*dt*.8;if(wi<2)w.rotation.y=steer*.42;}
   // Persistent short tire traces appear when the rear axle slides across packed snow.
