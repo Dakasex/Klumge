@@ -4,7 +4,37 @@ export function setupEnvironment(scene) {
   const skyTop=new THREE.Color(0x263e52), horizon=new THREE.Color(0xaabdc8);
   scene.background=skyTop;
   scene.fog=new THREE.FogExp2(0xb9cbd4,.0020);
-  const sky=new THREE.Mesh(new THREE.SphereGeometry(1600,48,24),new THREE.MeshBasicMaterial({color:0x829eaf,side:THREE.BackSide}));
+  const skyMaterial = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    uniforms: {
+      zenith: { value: new THREE.Color(0x263e52) },
+      horizon: { value: new THREE.Color(0xc0cbd0) },
+      dusk: { value: new THREE.Color(0xd19b79) },
+      sunDirection: { value: new THREE.Vector3(-.48,.16,-.86).normalize() }
+    },
+    vertexShader: `varying vec3 vDirection;
+      void main() {
+        vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+        vDirection = normalize(worldPosition.xyz - cameraPosition);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `uniform vec3 zenith;
+      uniform vec3 horizon;
+      uniform vec3 dusk;
+      uniform vec3 sunDirection;
+      varying vec3 vDirection;
+      void main() {
+        vec3 dir = normalize(vDirection);
+        float h = smoothstep(-.12, .72, dir.y);
+        vec3 color = mix(horizon, zenith, h);
+        float sun = pow(max(dot(dir, normalize(sunDirection)), 0.0), 180.0);
+        float glow = pow(max(dot(dir, normalize(sunDirection)), 0.0), 9.0);
+        color = mix(color, dusk, glow * .32);
+        color += vec3(1.0,.73,.52) * sun * .8;
+        gl_FragColor = vec4(color, 1.0);
+      }`
+  });
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(1600,48,24),skyMaterial);
   scene.add(sky);
 
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
@@ -23,7 +53,7 @@ export function setupEnvironment(scene) {
     pos.setY(i,hills);
   }
   groundGeo.computeVertexNormals();
-  const ground=new THREE.Mesh(groundGeo,new THREE.MeshStandardMaterial({map:tex,color:0xffffff,roughness:1}));
+  const ground=new THREE.Mesh(groundGeo,new THREE.MeshStandardMaterial({map:tex,color:0xffffff,roughness:1,bumpMap:tex,bumpScale:.035}));
   ground.position.y=-.28;ground.receiveShadow=true;scene.add(ground);
 
   const trunkGeo=new THREE.CylinderGeometry(.18,.32,3.8,7);
@@ -31,7 +61,7 @@ export function setupEnvironment(scene) {
   const crownGeo=[new THREE.ConeGeometry(2.8,6.6,8),new THREE.ConeGeometry(2.2,5.6,8),new THREE.ConeGeometry(1.55,4.4,8)];
   const green=[0x142f30,0x1b403e,0x244c49].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
   const snowMat=new THREE.MeshStandardMaterial({color:0xe8f0f3,roughness:1});
-  const count=760, trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,count);
+  const count=1180, trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,count);
   const crowns=crownGeo.map((g,i)=>new THREE.InstancedMesh(g,green[i],count));
   const caps=crownGeo.map((g,i)=>new THREE.InstancedMesh(new THREE.ConeGeometry([2.35,1.8,1.25][i],1.45,8),snowMat,count));
   const dummy=new THREE.Object3D();
